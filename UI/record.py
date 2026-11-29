@@ -1,0 +1,479 @@
+import flet as ft
+import webbrowser
+import re
+from Backend.dlb_manager import register_customer , update_customer
+
+
+class RecordView:
+
+    def __init__(self, ui_parent, show_title: bool = True):
+        self.ui = ui_parent
+        self.is_edit_mode = False
+        self.show_title = show_title
+        self.latitude = 7.7669
+        self.longitude = -72.2250
+        self.maps_url = f"https://www.google.com/maps?q={self.latitude},{self.longitude}"
+
+        self.map_status_lbl = ft.Text(
+            "Click para abrir mapa",
+            color="#b3b3b3",
+            size=12
+        )
+
+        self.txt_name_business = ft.TextField(
+            hint_text="Nombre del negocio",
+            hint_style=ft.TextStyle(color="#ffffff"),
+            color="#ffffff",
+            prefix_icon=ft.icons.STORE_ROUNDED,
+            border_color="#47A5F3",
+            bgcolor="#2c2c2c",
+            max_length=40,
+            on_change=self.sync_tooltip
+        )
+
+        self.txt_owner = ft.TextField(
+            hint_text="Nombre propietario",
+            hint_style=ft.TextStyle(color="#ffffff"),
+            color="#ffffff",
+            prefix_icon=ft.icons.PERSON_ROUNDED,
+            border_color="#47A5F3",
+            bgcolor="#2c2c2c",
+            max_length=40,
+            on_change=self.on_owner_change
+        )
+
+        self.txt_tel_contact = ft.TextField(
+            hint_text="Teléfono de contacto",
+            hint_style=ft.TextStyle(color="#ffffff"),
+            color="#ffffff",
+            prefix_icon=ft.icons.PHONE_ROUNDED,
+            border_color="#47A5F3",
+            bgcolor="#2c2c2c",
+            input_filter=ft.NumbersOnlyInputFilter(),
+            max_length=15,
+            on_change=self.sync_tooltip
+        )
+
+        self.txt_tel_shopping = ft.TextField(
+            hint_text="Teléfono de compras",
+            hint_style=ft.TextStyle(color="#ffffff"),
+            color="#ffffff",
+            prefix_icon=ft.icons.PHONE_ROUNDED,
+            border_color="#47A5F3",
+            bgcolor="#2c2c2c",
+            input_filter=ft.NumbersOnlyInputFilter(),
+            max_length=15,
+            on_change=self.sync_tooltip
+        )
+
+        self.txt_rif = ft.TextField(
+            hint_text="RIF / Identificación",
+            hint_style=ft.TextStyle(color="#ffffff"),
+            color="#ffffff",
+            prefix_icon=ft.icons.ASSIGNMENT_IND_ROUNDED,
+            border_color="#47A5F3",
+            bgcolor="#2c2c2c",
+            max_length=12,
+            capitalization=ft.TextCapitalization.CHARACTERS,
+            on_change=self.on_rif_change
+        )
+
+        self.txt_tax_address = ft.TextField(
+            hint_text="Dirección fiscal detallada...",
+            hint_style=ft.TextStyle(color="#ffffff"),
+            color="#ffffff",
+            multiline=True,
+            min_lines=3,
+            max_lines=3,
+            border_color="#47A5F3",
+            bgcolor="#2c2c2c",
+            max_length=250,
+            on_change=self.sync_tooltip
+        )
+
+        self.txt_client_code = ft.TextField(
+            hint_text="Código de cliente (Opcional)",
+            hint_style=ft.TextStyle(color="#ffffff"),
+            color="#ffffff",
+            prefix_icon=ft.icons.CONFIRMATION_NUMBER_OUTLINED,
+            border_color="#47A5F3",
+            bgcolor="#2c2c2c",
+            max_length=20,
+            on_change=self.sync_tooltip
+        )
+        self.chk_same_address = ft.Checkbox(
+            label="Usar la misma que la física", 
+            value=False,
+            fill_color="#47A5F3",
+            on_change=self.on_checkbox_same_address_change
+        )
+
+
+    def on_rif_change(self, e):
+        """Filtra y valida el RIF sin bugs al borrar la primera letra"""
+        raw_value = e.control.value or ""
+        
+       
+        upper_val = raw_value.upper()
+        
+      
+        clean_val = re.sub(r"[^JVEG0-9-]", "", upper_val)
+        
+       
+        if e.control.value != clean_val:
+            e.control.value = clean_val
+            e.control.update()
+            
+        
+        self.sync_tooltip(e)
+
+    def on_owner_change(self, e):
+        """Permite solo letras y espacios sin trabar el borrado"""
+        raw_value = e.control.value or ""
+        
+      
+        clean_val = re.sub(r"[^a-zA-ZáéíóúÁÉÍÓÚñÑ\s]", "", raw_value)
+        
+        if e.control.value != clean_val:
+            e.control.value = clean_val
+            e.control.update()
+            
+        self.sync_tooltip(e)
+
+    def on_checkbox_same_address_change(self, e):
+        if self.chk_same_address.value:
+            self.txt_tax_address.value = self.maps_url
+            self.txt_tax_address.disabled = True
+        else:
+            self.txt_tax_address.disabled = False
+            self.txt_tax_address.value = ""
+        self.txt_tax_address.update()
+
+
+    def save_record(self, e):
+
+       
+        tax_address_value = self.maps_url if self.chk_same_address.value else (self.txt_tax_address.value or "").strip()
+
+       
+        if not all([
+            (self.txt_name_business.value or "").strip(),
+            (self.txt_client_code.value or "").strip(),
+            (self.txt_owner.value or "").strip(),
+            (self.txt_tel_contact.value or "").strip(),
+            (self.txt_tel_shopping.value or "").strip(),
+            (self.txt_rif.value or "").strip(),
+            tax_address_value
+        ]):
+            snack_bar = ft.SnackBar(
+                ft.Text("⚠️ Debes completar todos los campos obligatorios antes de guardar."), 
+                bgcolor=ft.colors.ORANGE_800
+            )
+            self.ui.page.overlay.append(snack_bar)
+            snack_bar.open = True
+            self.ui.page.update()
+            return
+
+        
+        data = {
+            "rif": self.txt_rif.value.strip(),
+            "nombre_negocio": self.txt_name_business.value.strip(),
+            "propietario": self.txt_owner.value.strip(),
+            "tel_contacto": self.txt_tel_contact.value.strip(),
+            "tel_compras": self.txt_tel_shopping.value.strip(),
+            "direccion_fisica": self.maps_url,
+            "direccion_fiscal": tax_address_value,
+            "latitud": self.latitude,
+            "longitud": self.longitude,
+            "codigo_cliente": (self.txt_client_code.value or "").strip()
+        }
+
+        if self.is_edit_mode:
+            success = update_customer(data)
+            mensaje = "¡Cliente modificado con éxito!"
+        else:
+            success = register_customer(data)
+            mensaje = "¡Registro guardado con éxito!"
+
+        if success:
+            snack_bar = ft.SnackBar(ft.Text(mensaje), bgcolor=ft.colors.GREEN)
+            
+       
+            self.txt_rif.value = ""
+            self.txt_client_code.value = ""
+            self.txt_name_business.value = ""
+            self.txt_owner.value = ""
+            self.txt_tel_contact.value = ""
+            self.txt_tel_shopping.value = ""
+            self.txt_tax_address.value = ""
+            self.txt_tax_address.disabled = False
+            self.chk_same_address.value = False
+            
+            self.map_status_lbl.value = "Click para abrir mapa"
+            self.map_status_lbl.color = "#b3b3b3"
+            self.map_status_lbl.update()
+            self.chk_same_address.update()
+            self.txt_tax_address.update()
+        else:
+            snack_bar = ft.SnackBar(ft.Text("Error al guardar. Revisa la consola."), bgcolor=ft.colors.RED)
+            
+        self.ui.page.overlay.append(snack_bar)
+        snack_bar.open = True
+        self.ui.page.update()
+
+
+    def get_content(self) -> ft.Control:
+
+        left_column = ft.Column(
+            controls=[
+                self.create_field_label("NOMBRE DEL NEGOCIO"),
+                self.txt_name_business,
+                self.create_field_label("NOMBRE PROPIETARIO"),
+                self.txt_owner,
+                self.create_field_label("TELÉFONO DE CONTACTO"),
+                self.txt_tel_contact,
+                self.create_field_label("TELÉFONO DE COMPRAS"),
+                self.txt_tel_shopping,
+            ],
+            expand=True,
+            spacing=4
+        )
+
+        right_column = ft.Column(
+            controls=[
+                self.create_field_label("RIF / IDENTIFICACIÓN"),
+                self.txt_rif,
+                self.create_field_label("CODIGO DE CLIENTE"),
+                self.txt_client_code,
+                self.create_field_label("DIRECCIÓN DE GOOGLE MAPS (DIRECCIÓN FÍSICA)"),
+                self.create_map_preview_card()
+            ],
+            expand=True,
+            spacing=4
+        )
+            
+        
+        return ft.Container(
+            alignment=ft.alignment.center,
+            expand=True,
+            padding=20,
+            content=ft.Container(
+                width=900,  
+                alignment=ft.alignment.center,
+                content=ft.Column(
+                    controls=[
+                        ft.Text(
+                            "REGISTRO DE NUEVO CLIENTE",
+                            color="#ffffff",
+                            size=32,
+                            weight=ft.FontWeight.BOLD,
+                            text_align=ft.TextAlign.CENTER,
+                            visible=self.show_title
+                        ),
+                        ft.Container(height=15), 
+
+                        ft.Row(
+                            controls=[left_column, right_column],
+                            spacing=25,
+                            vertical_alignment=ft.CrossAxisAlignment.START
+                        ),
+                        
+                        ft.Container(height=10),
+
+                        ft.Row(
+                            controls=[
+                                self.create_field_label("DIRECCIÓN FISCAL"),
+                                self.chk_same_address
+                            ],
+                            alignment=ft.MainAxisAlignment.START,
+                            vertical_alignment=ft.CrossAxisAlignment.CENTER,
+                            spacing=10
+                        ),
+                        self.txt_tax_address,
+
+                        ft.Container(height=15),
+
+                        ft.Row(
+                            controls=[
+                                ft.ElevatedButton(
+                                    text="GUARDAR",
+                                    icon=ft.icons.SAVE_ROUNDED,
+                                    bgcolor="#47A5F3",
+                                    color="#ffffff",
+                                    on_click = self.save_record,
+                                    style=ft.ButtonStyle(
+                                        padding=ft.padding.symmetric(horizontal=25, vertical=15)
+                                    )
+                                ),
+                                ft.TextButton(
+                                    text="Cancelar",
+                                    on_click=lambda e: self.ui.change_view(self.ui.ui_home.get_content())
+                                )
+                            ],
+                            alignment=ft.MainAxisAlignment.END,
+                    spacing=15
+                        )
+                    ],
+                    tight=True, 
+                    horizontal_alignment=ft.CrossAxisAlignment.STRETCH,
+                  
+                )
+            )
+        )
+
+    def create_field_label(self, text: str) -> ft.Control:
+        return ft.Text(
+            text,
+            color="#ffffff",
+            size=14,
+            weight=ft.FontWeight.BOLD
+            
+        )
+
+    def sync_tooltip(self, e):
+        """Actualiza el tooltip con el texto completo ingresado"""
+        e.control.tooltip = e.control.value if e.control.value else None
+   
+    
+    def create_map_preview_card(self):
+        return ft.Container(
+            height=160,
+            padding=ft.padding.symmetric(vertical=6, horizontal=10),
+            bgcolor="#2c2c2c",
+            border=ft.border.all(1, "#47A5F3"),
+            border_radius=8,
+            clip_behavior=ft.ClipBehavior.HARD_EDGE,
+            ink=True,
+            on_click=self.open_map_modal,
+            content=ft.Column(
+                alignment=ft.MainAxisAlignment.CENTER,
+                horizontal_alignment=ft.CrossAxisAlignment.CENTER,
+                spacing=2,
+                controls=[
+                    ft.Icon(ft.icons.LOCATION_ON_ROUNDED, color="#47A5F3", size=35),
+                    ft.Text("San Cristóbal, Táchira", color="#ffffff", size=15, weight=ft.FontWeight.BOLD),
+                    self.map_status_lbl,
+                    ft.Container(height=5),
+                    ft.ElevatedButton(
+                        "Abrir Mapa",
+                        icon=ft.icons.MAP_ROUNDED,
+                        bgcolor="#47A5F3",
+                        color="#ffffff",
+                        on_click=self.open_map_modal
+                    )
+                ]
+            )
+        )
+
+    def open_map_modal(self, e):
+
+        if getattr(self, 'is_view_mode', False):
+            url_to_open = self.maps_url
+            if not url_to_open.startswith("http"):
+                url_to_open = f"https://www.google.com/maps?q={url_to_open}"
+            webbrowser.open(url_to_open)
+            return
+
+        input_url = ft.TextField(
+            label="Google Maps",
+            hint_text="Pasa el link (https://...) o coordenadas (7.7669, -72.2250)",
+            value=self.maps_url,
+            border_color="#47A5F3",
+            bgcolor="#2c2c2c",
+            expand=True
+        )
+
+        def open_in_browser(e):
+            url_to_open = input_url.value.strip() if input_url.value else self.maps_url
+            if not url_to_open.startswith("http"):
+                url_to_open = f"https://www.google.com/maps?q={url_to_open}"
+            webbrowser.open(url_to_open)
+
+        def save_location(e):
+            raw_text = input_url.value.strip() if input_url.value else ""
+
+            if raw_text:
+                self.maps_url = raw_text
+            
+                match = re.search(r"@?(-?\d+\.\d+)\s*,\s*(-?\d+\.\d+)", raw_text)
+            
+                if match:
+                    self.latitude = float(match.group(1))
+                    self.longitude = float(match.group(2))
+                    self.maps_url = f"https://www.google.com/maps?q={self.latitude},{self.longitude}"
+                    
+                    self.map_status_lbl.value = f"📍 Coords saved: {self.latitude:.4f}, {self.longitude:.4f}"
+                    self.map_status_lbl.color = "#4CAF50"  
+                    print(f"[MAP LOG] Coordenadas guardadas con éxito: Lat={self.latitude}, Lng={self.longitude}")
+                else:
+                    self.map_status_lbl.value = f"📍 Location set: {raw_text[:28]}..."
+                    self.map_status_lbl.color = "#FFC107"  
+                    print(f"[MAP LOG] No se pudieron extraer lat/lng del texto: {raw_text}")
+
+                self.ui.page.close(map_modal)
+                self.map_status_lbl.update() 
+
+        def close_modal(e):
+            self.ui.page.close(map_modal)
+
+        map_modal = ft.AlertDialog(
+            modal=True,
+            title=ft.Text("Selecciona La Ubicacion Real", color="#ffffff", size=18, weight=ft.FontWeight.BOLD),
+            content=ft.Container(
+                width=520,
+                height=230,
+                content=ft.Column(
+                    spacing=12,
+                    controls=[
+                        ft.Text(
+                            "1. clic en el botón para abrir Google Maps.\n"
+                            "2. Haz clic con el botón derecho en el punto exacto del mapa para copiar las coordenadas\n"
+                            "3. Pégalo en el campo de abajo.:",
+                            color="#b3b3b3",
+                            size=12
+                        ),
+                        ft.ElevatedButton(
+                            "Abrir Google Maps",
+                            icon=ft.icons.OPEN_IN_NEW,
+                            bgcolor="#47A5F3",
+                            color="#ffffff",
+                            on_click=open_in_browser
+                        ),
+                        input_url
+                    ]
+                )
+            ),
+            actions=[
+                ft.TextButton("Cancel", on_click=close_modal),
+                ft.ElevatedButton("Confirmar localización ", bgcolor="#47A5F3", color="#ffffff", on_click=save_location),
+            ],
+            bgcolor="#2c2c2c"
+        )
+
+        self.ui.page.open(map_modal)
+
+    def clean_view(self):
+        """Limpia todos los campos del formulario y restablece el estado."""
+        self.is_edit_mode = False
+        self.latitude = 7.7669
+        self.longitude = -72.2250
+        self.maps_url = f"https://www.google.com/maps?q={self.latitude},{self.longitude}"
+
+      
+        self.txt_rif.value = ""
+        self.txt_client_code.value = ""
+        self.txt_name_business.value = ""
+        self.txt_owner.value = ""
+        self.txt_tel_contact.value = ""
+        self.txt_tel_shopping.value = ""
+        self.txt_tax_address.value = ""
+        self.txt_tax_address.disabled = False
+
+       
+        self.chk_same_address.value = False
+        self.map_status_lbl.value = "Click para abrir mapa"
+        self.map_status_lbl.color = "#b3b3b3"
+
+        
+        
+           
