@@ -141,8 +141,91 @@ class LoginView:
         self.page.run_thread(tarea_login)
 
 
+
+    def _check_updates_in_bg(self):
+        def worker():
+            update_info = check_for_updates(VERSION_ACTUAL)
+            if not update_info:
+                return
+
+            def show_update_dialog():
+                lbl_status = ft.Text(
+                    f"Nueva versión {update_info['version']} disponible (actual: {VERSION_ACTUAL}).",
+                    color="white",
+                    size=13,
+                )
+                lbl_notes = ft.Text(
+                    update_info.get("notas") or "Mejoras y correcciones generales.",
+                    color="#b0bec5",
+                    size=12,
+                )
+                progress_bar = ft.ProgressBar(value=0, width=320, visible=False, color="#47A5F3")
+                btn_update = ft.ElevatedButton("Actualizar ahora", bgcolor="#47A5F3", color="white")
+                btn_cancel = ft.TextButton("Después")
+
+                def _close_dlg():
+                    self.page.close(dialog)
+
+                def on_confirm_update(ev):
+                    btn_update.disabled = True
+                    btn_cancel.disabled = True
+                    progress_bar.visible = True
+                    lbl_status.value = "Descargando actualización..."
+                    self.page.update()
+
+                    def on_pct(pct):
+                        progress_bar.value = pct / 100.0
+                        lbl_status.value = f"Descargando actualización... {pct}%"
+                        try:
+                            self.page.update()
+                        except Exception:
+                            pass
+
+                    def run_dl():
+                        try:
+                            download_and_apply_update(update_info["download_url"], on_progress=on_pct)
+                        except Exception as ex:
+                            btn_update.disabled = False
+                            btn_cancel.disabled = False
+                            progress_bar.visible = False
+                            lbl_status.value = f"Error al actualizar: {ex}"
+                            self.page.update()
+
+                    self.page.run_thread(run_dl)
+
+                btn_update.on_click = on_confirm_update
+                actions = [btn_update]
+                if not update_info.get("obligatoria"):
+                    btn_cancel.on_click = lambda ev: _close_dlg()
+                    actions.append(btn_cancel)
+
+                dialog = ft.AlertDialog(
+                    modal=True,
+                    title=ft.Text("Actualización disponible", color="white"),
+                    content=ft.Column(
+                        [lbl_status, lbl_notes, progress_bar],
+                        tight=True,
+                        spacing=10,
+                    ),
+                    actions=actions,
+                    bgcolor="#2c2c2c",
+                )
+
+                self.page.open(dialog)
+
+            try:
+                show_update_dialog()
+            except Exception as e:
+                print(f"[UPDATE UI ERROR] {e}")
+
+        if hasattr(self, "page") and self.page:
+            self.page.run_thread(worker)
+
+
+
+
 def main(page: ft.Page):
-    page.title = "SANTELMO INDUSTRIA ALIMENTARIA DON VICTORINO"
+    page.title = f"SANTELMO INDUSTRIA ALIMENTARIA DON VICTORINO - v{VERSION_ACTUAL}"
     page.window.width = 1280
     page.window.height = 720
     page.window.resizable = True
@@ -175,10 +258,13 @@ def main(page: ft.Page):
         UI(page, rol_usuario, usuario)
 
         if hasattr(page, "_login_container") and page._login_container:
-            page._login_container.visible = False
-            page._login_container.clean()
-            page._login_container.update()
-        
+            try:
+                page._login_container.visible = False
+                if getattr(page._login_container, "page", None) is not None:
+                    page._login_container.clean()
+                page._login_container.update()
+            except (AssertionError, Exception):
+                pass
    
     if os.path.exists(SESSION_FILE):
         try:
@@ -205,93 +291,6 @@ def main(page: ft.Page):
     page.update()
     login._check_updates_in_bg()  # Llamada a la función de actualización en segundo plano
     
-# funcion de atualizacion
-    
-    def _check_updates_in_bg(self):
-            def worker():
-                update_info = check_for_updates(VERSION_ACTUAL)
-                if not update_info:
-                    return
-
-                def show_update_dialog():
-                    lbl_status = ft.Text(
-                        f"Nueva versión {update_info['version']} disponible (actual: {VERSION_ACTUAL}).",
-                        color="white",
-                        size=13,
-                    )
-                    lbl_notes = ft.Text(
-                        update_info.get("notas") or "Mejoras y correcciones generales.",
-                        color="#b0bec5",
-                        size=12,
-                    )
-                    progress_bar = ft.ProgressBar(value=0, width=320, visible=False, color="#47A5F3")
-                    btn_update = ft.ElevatedButton("Actualizar ahora", bgcolor="#47A5F3", color="white")
-                    btn_cancel = ft.TextButton("Después")
-
-                    def _close_dlg():
-                        dialog.open = False
-                        self.page.update()
-
-                    def on_confirm_update(ev):
-                        btn_update.disabled = True
-                        btn_cancel.disabled = True
-                        progress_bar.visible = True
-                        lbl_status.value = "Descargando actualización..."
-                        self.page.update()
-
-                        def on_pct(pct):
-                            progress_bar.value = pct / 100.0
-                            lbl_status.value = f"Descargando actualización... {pct}%"
-                            try:
-                                self.page.update()
-                            except Exception:
-                                pass
-
-                        def run_dl():
-                            try:
-                                download_and_apply_update(update_info["download_url"], on_progress=on_pct)
-                            except Exception as ex:
-                                btn_update.disabled = False
-                                btn_cancel.disabled = False
-                                progress_bar.visible = False
-                                lbl_status.value = f"Error al actualizar: {ex}"
-                                self.page.update()
-
-                        self.page.run_thread(run_dl)
-
-                    btn_update.on_click = on_confirm_update
-                    actions = [btn_update]
-                    if not update_info.get("obligatoria"):
-                        btn_cancel.on_click = lambda ev: _close_dlg()
-                        actions.append(btn_cancel)
-
-                    dialog = ft.AlertDialog(
-                        modal=True,
-                        title=ft.Text("Actualización disponible", color="white"),
-                        content=ft.Column(
-                            [lbl_status, lbl_notes, progress_bar],
-                            tight=True,
-                            spacing=10,
-                        ),
-                        actions=actions,
-                        bgcolor="#2c2c2c",
-                    )
-
-                    self.page.dialog = dialog
-                    dialog.open = True
-                    self.page.update()
-
-                try:
-                    show_update_dialog()
-                except Exception as e:
-                    print(f"[UPDATE UI ERROR] {e}")
-
-            if hasattr(self, "page") and self.page:
-                self.page.run_thread(worker)
-
-
-
-
 
 if __name__ == "__main__":
     ft.app(target=main, assets_dir="logo")

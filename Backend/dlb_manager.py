@@ -1312,10 +1312,10 @@ def check_for_updates(current_version: str):
         with conn.cursor() as cursor:
             cursor.execute(
                 """
-                SELECT version, download_url, COALESCE(obligatoria, FALSE), COALESCE(notas, '')
+                SELECT version, download_url, obligatoria, notas
                 FROM app_updates
-                ORDER BY id DESC
-                LIMIT 1;
+                ORDER BY "if" DESC
+                LIMIT 1
                 """
             )
             row = cursor.fetchone()
