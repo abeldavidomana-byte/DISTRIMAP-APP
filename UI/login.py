@@ -6,7 +6,7 @@ import json
 import os
 from Backend.dlb_manager import verific_log_in , is_system_locked , check_for_updates
 from Backend.updater import download_and_apply_update
-VERSION_ACTUAL = "1.1.3"
+VERSION_ACTUAL = "1.1.2"
 SESSION_FILE = "session.json"
 
 def get_asset_path(relative_path):
@@ -149,19 +149,73 @@ class LoginView:
                 return
 
             def show_update_dialog():
+                nueva_ver = update_info.get("version", "")
+                obligatoria = bool(update_info.get("obligatoria"))
+                notas_texto = (update_info.get("notas") or "Mejoras de rendimiento y correcciones generales.").strip()
+
+                badge_version = ft.Container(
+                    padding=ft.padding.symmetric(horizontal=10, vertical=4),
+                    bgcolor="#1b3d5c",
+                    border_radius=12,
+                    content=ft.Text(
+                        f"v{VERSION_ACTUAL}  →  v{nueva_ver}",
+                        size=12,
+                        weight=ft.FontWeight.BOLD,
+                        color="#90caf9",
+                    ),
+                )
+
                 lbl_status = ft.Text(
-                    f"Nueva versión {update_info['version']} disponible (actual: {VERSION_ACTUAL}).",
-                    color="white",
+                    "Hay una nueva versión lista para instalar.",
+                    color="#ffffff",
+                    size=14,
+                    weight=ft.FontWeight.W_500,
+                    expand=True,
+                )
+
+                lbl_pct = ft.Text(
+                    "",
+                    color="#47A5F3",
                     size=13,
+                    weight=ft.FontWeight.BOLD,
                 )
-                lbl_notes = ft.Text(
-                    update_info.get("notas") or "Mejoras y correcciones generales.",
-                    color="#b0bec5",
-                    size=12,
+
+                notes_box = ft.Container(
+                    padding=12,
+                    bgcolor="#1a2421",
+                    border_radius=10,
+                    border=ft.border.all(1, "#2a473e"),
+                    content=ft.Column(
+                        controls=[
+                            ft.Text("Novedades de la versión:", size=12, weight=ft.FontWeight.BOLD, color="#80cbc4"),
+                            ft.Text(notas_texto, size=12, color="#cfd8dc", selectable=True),
+                        ],
+                        spacing=4,
+                        tight=True,
+                    ),
                 )
-                progress_bar = ft.ProgressBar(value=0, width=320, visible=False, color="#47A5F3")
-                btn_update = ft.ElevatedButton("Actualizar ahora", bgcolor="#47A5F3", color="white")
-                btn_cancel = ft.TextButton("Después")
+
+                progress_bar = ft.ProgressBar(
+                    value=0,
+                    height=10,
+                    border_radius=6,
+                    visible=False,
+                    color="#47A5F3",
+                    bgcolor="#263238",
+                )
+
+                btn_update = ft.ElevatedButton(
+                    "Actualizar ahora",
+                    icon=ft.icons.SYSTEM_UPDATE_ALT,
+                    bgcolor="#47A5F3",
+                    color="#ffffff",
+                    height=42,
+                    style=ft.ButtonStyle(shape=ft.RoundedRectangleBorder(radius=8)),
+                )
+                btn_cancel = ft.TextButton(
+                    "Después",
+                    style=ft.ButtonStyle(color="#b0bec5"),
+                )
 
                 def _close_dlg():
                     self.page.close(dialog)
@@ -170,12 +224,19 @@ class LoginView:
                     btn_update.disabled = True
                     btn_cancel.disabled = True
                     progress_bar.visible = True
+                    progress_bar.value = 0
                     lbl_status.value = "Descargando actualización..."
+                    lbl_pct.value = "0%"
                     self.page.update()
 
                     def on_pct(pct):
-                        progress_bar.value = pct / 100.0
-                        lbl_status.value = f"Descargando actualización... {pct}%"
+                        pct_clamped = max(0, min(100, int(pct)))
+                        progress_bar.value = pct_clamped / 100.0
+                        lbl_pct.value = f"{pct_clamped}%"
+                        if pct_clamped >= 100:
+                            lbl_status.value = "Descarga completada. Aplicando cambios..."
+                        else:
+                            lbl_status.value = "Descargando actualización..."
                         try:
                             self.page.update()
                         except Exception:
@@ -188,6 +249,7 @@ class LoginView:
                             btn_update.disabled = False
                             btn_cancel.disabled = False
                             progress_bar.visible = False
+                            lbl_pct.value = ""
                             lbl_status.value = f"Error al actualizar: {ex}"
                             self.page.update()
 
@@ -195,20 +257,51 @@ class LoginView:
 
                 btn_update.on_click = on_confirm_update
                 actions = [btn_update]
-                if not update_info.get("obligatoria"):
+                if not obligatoria:
                     btn_cancel.on_click = lambda ev: _close_dlg()
                     actions.append(btn_cancel)
 
                 dialog = ft.AlertDialog(
                     modal=True,
-                    title=ft.Text("Actualización disponible", color="white"),
-                    content=ft.Column(
-                        [lbl_status, lbl_notes, progress_bar],
-                        tight=True,
+                    bgcolor="#132e25",
+                    shape=ft.RoundedRectangleBorder(radius=14),
+                    title=ft.Row(
+                        controls=[
+                            ft.Icon(ft.icons.DOWNLOAD_FOR_OFFLINE_ROUNDED, color="#47A5F3", size=28),
+                            ft.Text("Actualización disponible", color="#ffffff", size=18, weight=ft.FontWeight.BOLD),
+                        ],
                         spacing=10,
                     ),
+                    content=ft.Container(
+                        width=420,
+                        padding=ft.padding.only(top=6),
+                        content=ft.Column(
+                            controls=[
+                                ft.Row(
+                                    controls=[
+                                        badge_version,
+                                        ft.Text(
+                                            "Obligatoria" if obligatoria else "Opcional",
+                                            size=11,
+                                            color="#ff8a80" if obligatoria else "#a5d6a7",
+                                            weight=ft.FontWeight.BOLD,
+                                        ),
+                                    ],
+                                    alignment=ft.MainAxisAlignment.SPACE_BETWEEN,
+                                ),
+                                ft.Row(
+                                    controls=[lbl_status, lbl_pct],
+                                    alignment=ft.MainAxisAlignment.SPACE_BETWEEN,
+                                ),
+                                progress_bar,
+                                notes_box,
+                            ],
+                            tight=True,
+                            spacing=12,
+                        ),
+                    ),
                     actions=actions,
-                    bgcolor="#2c2c2c",
+                    actions_alignment=ft.MainAxisAlignment.END,
                 )
 
                 self.page.open(dialog)

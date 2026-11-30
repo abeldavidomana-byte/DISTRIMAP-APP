@@ -49,6 +49,7 @@ class deliveriesView:
 
         self.search_field = ft.TextField(
             hint_text="Buscar cliente o pedido...",
+            hint_style=ft.TextStyle(color="#F5F3EE"),
             prefix_icon=ft.icons.SEARCH_ROUNDED,
             border_color="#47A5F3",
             bgcolor="#2c2c2c",

@@ -16,11 +16,12 @@ class CostumersView:
         self.record_view = RecordView(ui_parent, show_title=False)
         self.orders_view = OrdersView(ui_parent, customer_view_parent=self)
 
-        self.lbl_result_title = ft.Text("", color="#ffffff", weight=ft.FontWeight.BOLD, size=18)
-        self.lbl_result_rif = ft.Text("", color="#b3b3b3", size=13)
+        self.lbl_result_title = ft.Text("", color="#F5F3EE", weight=ft.FontWeight.BOLD, size=18)
+        self.lbl_result_rif = ft.Text("", color="#F5F3EE", size=13)
 
         self.txt_search = ft.TextField(
             hint_text="Buscar Cliente por Rif o Nombre del Negocio",
+            hint_style=ft.TextStyle(color="#F5F3EE"),
             prefix_icon=ft.icons.SEARCH_ROUNDED,
             border_color="#47A5F3",
             bgcolor="#2c2c2c",
@@ -292,6 +293,7 @@ class CostumersView:
         
         self.populate_form(self.selected_client)
         self._set_form_read_only(self.raw_form, read_only=True)
+        self._bind_cancel_button(self.raw_form)  # Aseguramos que el botón Cancelar esté vinculado
         self.ui.page.update()
 
     def on_click_modific(self, e):
@@ -307,6 +309,7 @@ class CostumersView:
         # Primero llenamos los datos y luego habilitamos la escritura
         self.populate_form(self.selected_client)
         self._set_form_read_only(self.raw_form, read_only=False)
+        self._bind_cancel_button(self.raw_form)  # Aseguramos que el botón Cancelar esté vinculado
         self.ui.page.update()
 
     def on_click_orders(self, e):
@@ -347,12 +350,14 @@ class CostumersView:
         elif isinstance(control, ft.Checkbox):
             control.disabled = read_only
 
-        elif isinstance(control, ft.ElevatedButton):
-            btn_text = str(control.text).upper()
-            if "GUARDAR" in btn_text or "SALVAR" in btn_text:
+        elif isinstance(control, (ft.ElevatedButton, ft.TextButton, ft.OutlinedButton)):
+            btn_text = str(control.text or "").upper()
+            if "CANCELAR" in btn_text:
+                control.disabled = False
+                control.visible = True
+            elif "GUARDAR" in btn_text or "SALVAR" in btn_text:
                 control.visible = not read_only
             elif "MAPA" in btn_text:
-                # FORZAMOS que el botón del mapa siempre esté activo
                 control.disabled = False
             
                 
@@ -540,3 +545,36 @@ class CostumersView:
         self.form_container.visible = False
         self.result_card.visible = True
         self.ui.page.update()
+
+
+    def on_click_cancel_form(self, e):
+        self.is_edit_mode = False
+        self.is_view_mode = False
+        self.record_view.is_view_mode = False
+        self.record_view.is_edit_mode = False
+        self.record_view.clean_view()
+        
+        self.form_container.visible = False
+        self.btn_card_delete.visible = True
+        self.lbl_main_title.visible = True
+        self.search_bar.visible = True
+
+        if self.selected_client:
+            self.result_card.visible = True
+        else:
+            self.result_card.visible = False
+
+        self.ui.page.update()
+
+    def _bind_cancel_button(self, control):
+        if hasattr(control, "controls") and control.controls:
+            for child in control.controls:
+                self._bind_cancel_button(child)
+        if hasattr(control, "content") and control.content:
+            self._bind_cancel_button(control.content)
+
+        if isinstance(control, (ft.ElevatedButton, ft.TextButton, ft.OutlinedButton)):
+            if "CANCELAR" in str(control.text or "").upper():
+                control.disabled = False
+                control.visible = True
+                control.on_click = self.on_click_cancel_form

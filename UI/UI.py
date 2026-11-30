@@ -1,6 +1,7 @@
 import flet as ft
 import sys
 import os
+
 ruta_actual = os.path.dirname(os.path.abspath(__file__))
 ruta_principal = os.path.dirname(ruta_actual)
 sys.path.append(ruta_principal)
@@ -12,6 +13,7 @@ from inventory import InventoryView
 from export import ExportView
 from admin_users import AdminUsersView
 from security_view import SecurityView
+
 
 
 
@@ -48,7 +50,7 @@ class UI:
         self.page.window.center()
         self.page.update()
 
-      
+        
         self.page.run_thread(self._load_heavy_views)
 
     def _load_heavy_views(self):
@@ -422,3 +424,4 @@ class UI:
         self.page.add(contenedor_principal_login)
         self.page.window.center()
         self.page.update()
+        login_view._check_updates_in_bg()

@@ -307,7 +307,7 @@ class RecordView:
                                 ),
                                 ft.TextButton(
                                     text="Cancelar",
-                                    on_click=lambda e: self.ui.change_view(self.ui.ui_home.get_content())
+                                    on_click=self.on_click_cancel
                                 )
                             ],
                             alignment=ft.MainAxisAlignment.END,
@@ -320,6 +320,14 @@ class RecordView:
                 )
             )
         )
+
+    def on_click_cancel(self, e):
+        self.clean_view()
+        if hasattr(self.ui, "change_view"):
+            try:
+                self.ui.change_view("home")
+            except Exception:
+                pass
 
     def create_field_label(self, text: str) -> ft.Control:
         return ft.Text(
