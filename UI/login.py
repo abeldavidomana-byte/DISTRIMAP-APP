@@ -6,7 +6,7 @@ import json
 import os
 from Backend.dlb_manager import verific_log_in , is_system_locked , check_for_updates
 from Backend.updater import download_and_apply_update
-VERSION_ACTUAL = "1.1.2"
+VERSION_ACTUAL = "1.3.1"
 SESSION_FILE = "session.json"
 
 def get_asset_path(relative_path):

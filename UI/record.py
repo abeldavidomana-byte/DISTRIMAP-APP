@@ -16,14 +16,14 @@ class RecordView:
 
         self.map_status_lbl = ft.Text(
             "Click para abrir mapa",
-            color="#b3b3b3",
+            color="#F5F3EE",
             size=12
         )
 
         self.txt_name_business = ft.TextField(
             hint_text="Nombre del negocio",
-            hint_style=ft.TextStyle(color="#ffffff"),
-            color="#ffffff",
+            hint_style=ft.TextStyle(color="#F5F3EE"),
+            color="#F5F3EE",
             prefix_icon=ft.icons.STORE_ROUNDED,
             border_color="#47A5F3",
             bgcolor="#2c2c2c",
@@ -33,8 +33,8 @@ class RecordView:
 
         self.txt_owner = ft.TextField(
             hint_text="Nombre propietario",
-            hint_style=ft.TextStyle(color="#ffffff"),
-            color="#ffffff",
+            hint_style=ft.TextStyle(color="#F5F3EE"),
+            color="#F5F3EE",
             prefix_icon=ft.icons.PERSON_ROUNDED,
             border_color="#47A5F3",
             bgcolor="#2c2c2c",
@@ -44,8 +44,8 @@ class RecordView:
 
         self.txt_tel_contact = ft.TextField(
             hint_text="Teléfono de contacto",
-            hint_style=ft.TextStyle(color="#ffffff"),
-            color="#ffffff",
+            hint_style=ft.TextStyle(color="#F5F3EE"),
+            color="#F5F3EE",
             prefix_icon=ft.icons.PHONE_ROUNDED,
             border_color="#47A5F3",
             bgcolor="#2c2c2c",
@@ -56,8 +56,8 @@ class RecordView:
 
         self.txt_tel_shopping = ft.TextField(
             hint_text="Teléfono de compras",
-            hint_style=ft.TextStyle(color="#ffffff"),
-            color="#ffffff",
+            hint_style=ft.TextStyle(color="#F5F3EE"),
+            color="#F5F3EE",
             prefix_icon=ft.icons.PHONE_ROUNDED,
             border_color="#47A5F3",
             bgcolor="#2c2c2c",
@@ -68,8 +68,8 @@ class RecordView:
 
         self.txt_rif = ft.TextField(
             hint_text="RIF / Identificación",
-            hint_style=ft.TextStyle(color="#ffffff"),
-            color="#ffffff",
+            hint_style=ft.TextStyle(color="#F5F3EE"),
+            color="#F5F3EE",
             prefix_icon=ft.icons.ASSIGNMENT_IND_ROUNDED,
             border_color="#47A5F3",
             bgcolor="#2c2c2c",
@@ -80,8 +80,8 @@ class RecordView:
 
         self.txt_tax_address = ft.TextField(
             hint_text="Dirección fiscal detallada...",
-            hint_style=ft.TextStyle(color="#ffffff"),
-            color="#ffffff",
+            hint_style=ft.TextStyle(color="#F5F3EE"),
+            color="#F5F3EE",
             multiline=True,
             min_lines=3,
             max_lines=3,
@@ -93,8 +93,8 @@ class RecordView:
 
         self.txt_client_code = ft.TextField(
             hint_text="Código de cliente (Opcional)",
-            hint_style=ft.TextStyle(color="#ffffff"),
-            color="#ffffff",
+            hint_style=ft.TextStyle(color="#F5F3EE"),
+            color="#F5F3EE",
             prefix_icon=ft.icons.CONFIRMATION_NUMBER_OUTLINED,
             border_color="#47A5F3",
             bgcolor="#2c2c2c",
@@ -210,7 +210,7 @@ class RecordView:
             self.chk_same_address.value = False
             
             self.map_status_lbl.value = "Click para abrir mapa"
-            self.map_status_lbl.color = "#b3b3b3"
+            self.map_status_lbl.color = "#F5F3EE"
             self.map_status_lbl.update()
             self.chk_same_address.update()
             self.txt_tax_address.update()
@@ -264,7 +264,7 @@ class RecordView:
                     controls=[
                         ft.Text(
                             "REGISTRO DE NUEVO CLIENTE",
-                            color="#ffffff",
+                            color="#F5F3EE",
                             size=32,
                             weight=ft.FontWeight.BOLD,
                             text_align=ft.TextAlign.CENTER,
@@ -299,7 +299,7 @@ class RecordView:
                                     text="GUARDAR",
                                     icon=ft.icons.SAVE_ROUNDED,
                                     bgcolor="#47A5F3",
-                                    color="#ffffff",
+                                    color="#F5F3EE",
                                     on_click = self.save_record,
                                     style=ft.ButtonStyle(
                                         padding=ft.padding.symmetric(horizontal=25, vertical=15)
@@ -332,7 +332,7 @@ class RecordView:
     def create_field_label(self, text: str) -> ft.Control:
         return ft.Text(
             text,
-            color="#ffffff",
+            color="#F5F3EE",
             size=14,
             weight=ft.FontWeight.BOLD
             
@@ -359,14 +359,14 @@ class RecordView:
                 spacing=2,
                 controls=[
                     ft.Icon(ft.icons.LOCATION_ON_ROUNDED, color="#47A5F3", size=35),
-                    ft.Text("San Cristóbal, Táchira", color="#ffffff", size=15, weight=ft.FontWeight.BOLD),
+                    ft.Text("San Cristóbal, Táchira", color="#F5F3EE", size=15, weight=ft.FontWeight.BOLD),
                     self.map_status_lbl,
                     ft.Container(height=5),
                     ft.ElevatedButton(
                         "Abrir Mapa",
                         icon=ft.icons.MAP_ROUNDED,
                         bgcolor="#47A5F3",
-                        color="#ffffff",
+                        color="#F5F3EE",
                         on_click=self.open_map_modal
                     )
                 ]
@@ -426,7 +426,7 @@ class RecordView:
 
         map_modal = ft.AlertDialog(
             modal=True,
-            title=ft.Text("Selecciona La Ubicacion Real", color="#ffffff", size=18, weight=ft.FontWeight.BOLD),
+            title=ft.Text("Selecciona La Ubicacion Real", color="#F5F3EE", size=18, weight=ft.FontWeight.BOLD),
             content=ft.Container(
                 width=520,
                 height=230,
@@ -437,14 +437,14 @@ class RecordView:
                             "1. clic en el botón para abrir Google Maps.\n"
                             "2. Haz clic con el botón derecho en el punto exacto del mapa para copiar las coordenadas\n"
                             "3. Pégalo en el campo de abajo.:",
-                            color="#b3b3b3",
+                            color="#F5F3EE",
                             size=12
                         ),
                         ft.ElevatedButton(
                             "Abrir Google Maps",
                             icon=ft.icons.OPEN_IN_NEW,
                             bgcolor="#47A5F3",
-                            color="#ffffff",
+                            color="#F5F3EE",
                             on_click=open_in_browser
                         ),
                         input_url
@@ -453,7 +453,7 @@ class RecordView:
             ),
             actions=[
                 ft.TextButton("Cancel", on_click=close_modal),
-                ft.ElevatedButton("Confirmar localización ", bgcolor="#47A5F3", color="#ffffff", on_click=save_location),
+                ft.ElevatedButton("Confirmar localización ", bgcolor="#47A5F3", color="#F5F3EE", on_click=save_location),
             ],
             bgcolor="#2c2c2c"
         )

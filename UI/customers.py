@@ -3,6 +3,7 @@ import webbrowser
 import re
 from record import RecordView
 from orders import OrdersView
+from zones import ZonesView
 from Backend.dlb_manager import search_customers, delete_customer_db , get_all_customers , get_orders_by_client, delete_order
 
 
@@ -100,6 +101,17 @@ class CostumersView:
                         bgcolor="#47A5F3",
                         tooltip="Ver Lista",
                         on_click=self.open_all_customers_modal
+                    )
+                ),
+                ft.Container(
+                    height=45,
+                    width=45,
+                    content=ft.IconButton(
+                        icon=ft.icons.MAP_ROUNDED,
+                        icon_color="#ffffff",
+                        bgcolor="#47A5F3",
+                        tooltip="Zonas",
+                        on_click=self.on_click_zones
                     )
                 )
             ],
@@ -507,7 +519,7 @@ class CostumersView:
         dlg.open = True
         self.ui.page.update()
 
-       
+
         def load_customers_thread():
             customers = get_all_customers() 
             
@@ -534,6 +546,24 @@ class CostumersView:
 
         self.ui.page.run_thread(load_customers_thread)
 
+
+    def on_click_zones(self, e):
+        if not hasattr(self, "zones_view"):
+            self.zones_view = ZonesView(self.ui)
+
+        self.lbl_main_title.visible = False
+        self.search_bar.visible = False
+        self.result_card.visible = False
+        self.form_container.expand = True
+        self.form_container.vertical_alignment = ft.MainAxisAlignment.START
+        self.form_container.horizontal_alignment = ft.CrossAxisAlignment.STRETCH
+        self.form_container.controls = [
+            self.zones_view.get_content(on_back=self.on_click_cancel_form)
+        ]
+        self.form_container.visible = True
+        self.ui.page.update()
+           
+
     def select_customer_from_list(self, client_data: dict):
         self.ui.page.dialog.open = False 
         
@@ -554,6 +584,7 @@ class CostumersView:
         self.record_view.is_edit_mode = False
         self.record_view.clean_view()
         
+        self.form_container.expand = False
         self.form_container.visible = False
         self.btn_card_delete.visible = True
         self.lbl_main_title.visible = True
