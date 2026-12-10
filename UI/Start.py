@@ -60,26 +60,26 @@ class StartView:
 
         def create_kpi_card(title, value, subtitle, icon, icon_color):
             return ft.Container(
-                bgcolor="#1b3d2f",
+                bgcolor="#5A7434",
                 border_radius=10,
                 padding=20,
                 expand=True,
                 content=ft.Column(
                     controls=[
                         ft.Container(
-                            content=ft.Text(title, size=13, color=ft.colors.WHITE70, weight=ft.FontWeight.BOLD, text_align=ft.TextAlign.CENTER),
+                            content=ft.Text(title, size=13, color="#F4F6F5", weight=ft.FontWeight.BOLD, text_align=ft.TextAlign.CENTER),
                             alignment=ft.alignment.center
                         ),
                         ft.Row(
                             controls=[
-                                ft.Text(value, size=32, color=ft.colors.WHITE, weight=ft.FontWeight.BOLD),
+                                ft.Text(value, size=32, color="#F4F6F5", weight=ft.FontWeight.BOLD),
                                 ft.Icon(icon, size=40, color=icon_color)
                             ],
                             alignment=ft.MainAxisAlignment.SPACE_BETWEEN, 
                             vertical_alignment=ft.CrossAxisAlignment.CENTER
                         ),
                         ft.Container(
-                            content=ft.Text(subtitle, size=12, color=ft.colors.WHITE54, text_align=ft.TextAlign.CENTER),
+                            content=ft.Text(subtitle, size=12, color="#F4F6F5", text_align=ft.TextAlign.CENTER),
                             alignment=ft.alignment.center
                         ),
                     ],
@@ -122,7 +122,7 @@ class StartView:
                 is_received = db_status in ["entregado", "recibido", "received"]
                 
                 movement_icon = ft.icons.CHECK_CIRCLE if is_received else ft.icons.WATCH_LATER
-                movement_color = ft.colors.GREEN_400 if is_received else ft.colors.BLUE_400
+                movement_color = ft.colors.AMBER if is_received else ft.colors.BLUE_400
                 status_text = "Entregado" if is_received else "En Ruta / Pendiente"
                 
                 movements_list.controls.append(
@@ -130,27 +130,27 @@ class StartView:
                         leading=ft.Icon(movement_icon, color=movement_color, size=30),
                         title=ft.Text(
                             f"Pedido #{order.get('codigo_pedido', 'N/A')} - Cliente: {order.get('nombre_negocio', 'N/A')}", 
-                            color=ft.colors.WHITE,
+                            color="#F4F6F5",
                             weight=ft.FontWeight.W_500
                         ),
                         subtitle=ft.Text(
                             f"Estado: {status_text}  |  Total: ${order.get('total', 0)}", 
-                            color=ft.colors.WHITE54
+                            color="#F4F6F5",
                         )
                     )
                 )
         else:
             movements_list.controls.append(
-                ft.Text("No hay entregas recientes registradas.", color=ft.colors.WHITE54, italic=True)
+                ft.Text("No hay entregas recientes registradas.", color="#ffffff", italic=True)
             )
 
         movements_container = ft.Container(
-            bgcolor="#1b3d2f",
+            bgcolor="#5A7434",
             border_radius=10,
             padding=20,
             alignment=ft.alignment.center,
             content=ft.Column([
-                ft.Text("ÚLTIMOS MOVIMIENTOS (Entregas Recientes)", size=16, color=ft.colors.WHITE, weight=ft.FontWeight.BOLD),
+                ft.Text("ÚLTIMOS MOVIMIENTOS", size=16, color="#F4F6F5", weight=ft.FontWeight.BOLD),
                 ft.Divider(color=ft.colors.WHITE24, height=20),
                 movements_list
             ],
@@ -160,7 +160,7 @@ class StartView:
 
         self.main_container.content = ft.Column(
             controls=[
-                ft.Text("PANEL DE CONTROL GENERAL", size=32, color=ft.colors.WHITE, weight=ft.FontWeight.BOLD),
+                ft.Text("PANEL DE CONTROL GENERAL", size=26, color="#1A1D1A", weight=ft.FontWeight.BOLD),
                 ft.Container(height=15),
                 kpi_row,
                 ft.Container(height=25),

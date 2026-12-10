@@ -23,7 +23,7 @@ class CostumersView:
         self.txt_search = ft.TextField(
             hint_text="Buscar Cliente por Rif o Nombre del Negocio",
             hint_style=ft.TextStyle(color="#F5F3EE"),
-            prefix_icon=ft.icons.SEARCH_ROUNDED,
+            border_radius=10,
             border_color="#47A5F3",
             bgcolor="#2c2c2c",
             expand=True,
@@ -73,7 +73,7 @@ class CostumersView:
 
         self.lbl_main_title = ft.Text(
             "GESTIÓN DE CLIENTES",
-            color="#ffffff",
+            color="#1A1D1A",
             size=32,
             weight=ft.FontWeight.BOLD,
             text_align=ft.TextAlign.CENTER
@@ -83,14 +83,14 @@ class CostumersView:
                 self.txt_search,
                 ft.Container(
                     height=45,
-                    content=ft.ElevatedButton(
-                        "Buscar",
+                    width=45,
+                    content=ft.IconButton(
                         icon=ft.icons.SEARCH,
-                        bgcolor="#47A5F3",
-                        color="#ffffff",
-                        expand=True,
-                        on_click=self.on_search_submit
-                    )
+                        icon_color="#ffffff",
+                        bgcolor="#5A7434",
+                        tooltip="Buscar",
+                        on_click=self.on_search_submit,
+                    ),
                 ),
                 ft.Container(
                     height=45,
@@ -98,7 +98,7 @@ class CostumersView:
                     content=ft.IconButton(
                         icon=ft.icons.LIST_ALT_ROUNDED,
                         icon_color="#ffffff",
-                        bgcolor="#47A5F3",
+                        bgcolor="#5A7434",
                         tooltip="Ver Lista",
                         on_click=self.open_all_customers_modal
                     )
@@ -109,7 +109,7 @@ class CostumersView:
                     content=ft.IconButton(
                         icon=ft.icons.MAP_ROUNDED,
                         icon_color="#ffffff",
-                        bgcolor="#47A5F3",
+                        bgcolor="#5A7434",
                         tooltip="Zonas",
                         on_click=self.on_click_zones
                     )
@@ -151,21 +151,21 @@ class CostumersView:
                             ft.ElevatedButton(
                                 "VER",
                                 icon=ft.icons.VISIBILITY,
-                                bgcolor="#47A5F3",
+                                bgcolor="#5A7434",
                                 color="#ffffff",
                                 on_click=self.on_click_ver
                             ),
                             ft.ElevatedButton(
                             "PEDIDOS",
                             icon=ft.icons.SHOPPING_CART,  
-                            bgcolor="#47A5F3",
+                            bgcolor="#5A7434",
                             color="#ffffff",
                             on_click=self.on_click_orders
                             ),
                             ft.ElevatedButton(
                                 "MODIFICAR",
                                 icon=ft.icons.EDIT_ROUNDED,
-                                bgcolor="#47A5F3",
+                                bgcolor="#5A7434",
                                 color="#ffffff",
                                 on_click=self.on_click_modific
                             ),

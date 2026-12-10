@@ -31,7 +31,7 @@ class UI:
         self.page = page
         self.rol_usuario = rol_usuario or "Invitado"
         self.usuario = usuario or ""
-        self.page.bgcolor = "#659980"
+        self.page.bgcolor = "DFE3E1"
         self.page.window.width = 1280
         self.page.window.height = 720
         self.page.padding = 0
@@ -92,15 +92,15 @@ class UI:
 
     def _create_components(self):
         # 1. Definición de botones individuales
-        btn_home = self.create_button("INICIO", ft.icons.HOME_ROUNDED, self.show_home)
-        btn_record = self.create_button("REGISTRAR", ft.icons.APP_REGISTRATION_ROUNDED, lambda e: self.change_view("record"))
-        btn_customers = self.create_button("CLIENTES", ft.icons.PEOPLE_ALT_ROUNDED, lambda e: self.change_view("customers"))
-        btn_deliveries = self.create_button("ENTREGAS", ft.icons.LOCAL_SHIPPING_ROUNDED, lambda e: self.change_view("deliveries"))
-        btn_inventory = self.create_button("INVENTARIO", ft.icons.INVENTORY_2_ROUNDED, lambda e: self.change_view("inventory"))
-        btn_export = self.create_button("EXPORTAR", ft.icons.FILE_DOWNLOAD, lambda e: self.change_view("export"))
-        btn_admin = self.create_button("ADMIN USUARIOS", ft.icons.ADMIN_PANEL_SETTINGS, lambda e: self.change_view("admin"))
-        btn_security = self.create_button("SEGURIDAD", ft.icons.SHIELD, lambda e: self.change_view("security"))
-        btn_logout = self.create_button("CERRAR SESIÓN", ft.icons.LOGOUT_ROUNDED, self.close_section)
+        btn_home = self.create_button("Inicio", ft.icons.HOME_ROUNDED, self.show_home)
+        btn_record = self.create_button("Registrar", ft.icons.APP_REGISTRATION_ROUNDED, lambda e: self.change_view("record"))
+        btn_customers = self.create_button("Clientes", ft.icons.PEOPLE_ALT_ROUNDED, lambda e: self.change_view("customers"))
+        btn_deliveries = self.create_button("Entregas", ft.icons.LOCAL_SHIPPING_ROUNDED, lambda e: self.change_view("deliveries"))
+        btn_inventory = self.create_button("Inventario", ft.icons.INVENTORY_2_ROUNDED, lambda e: self.change_view("inventory"))
+        btn_export = self.create_button("Exportar", ft.icons.FILE_DOWNLOAD, lambda e: self.change_view("export"))
+        btn_admin = self.create_button("Admin Usuarios", ft.icons.ADMIN_PANEL_SETTINGS, lambda e: self.change_view("admin"))
+        btn_security = self.create_button("Seguridad", ft.icons.SHIELD, lambda e: self.change_view("security"))
+        btn_logout = self.create_button("Cerrar Sesión", ft.icons.LOGOUT_ROUNDED, self.close_section)
 
         rol = self.rol_usuario.strip().lower()
 
@@ -128,7 +128,7 @@ class UI:
         # 4. Definición de app_body
         self.app_body = ft.Container(
             expand=True,
-            bgcolor="#659980",
+            bgcolor="#DFE3E1",
             padding=ft.padding.only(left=20, top=20, bottom=20, right=0), 
             content=ft.Column(
                 controls=[view for view in self.views_cache.values() if view is not None],
@@ -140,26 +140,25 @@ class UI:
         )
 
         # 5. Componentes visuales (Logo y Header)
-        self.logo_path = get_asset_path("logo/logo1.ico")
+        self.logo_path = get_asset_path("logo/logo2.png")
         if not os.path.exists(self.logo_path):
             self.logo_control = ft.Icon(name=ft.icons.MAP, color="#E7C129", size=50)
         else:
             self.logo_control = ft.Image(
                 src=self.logo_path,
-                width=90,
-                height=90,
+                width=240,
+                height=200,
                 fit=ft.ImageFit.CONTAIN, 
                 border_radius=ft.border_radius.all(10), 
             )
 
         self.sidebar_header = ft.Container(
-            padding=ft.padding.only(top=10, bottom=20),
+            padding=ft.padding.only(top=0, bottom=10),
             alignment=ft.alignment.center,
             visible=True,
             content=ft.Row(
                 controls=[
-                    ft.Text("SANTELMO", color="#ffffff", size=28, weight=ft.FontWeight.BOLD),
-                    self.logo_control,
+                    self.logo_control
                 ],
                 alignment=ft.MainAxisAlignment.CENTER,
                 vertical_alignment=ft.CrossAxisAlignment.CENTER, 
@@ -169,20 +168,20 @@ class UI:
 
         # 6. Sidebar
         self.sidebar = ft.Container(
-            width=380,
+            width=340,
             height=float("inf"),
-            bgcolor="#1b4d3e",
+            bgcolor="#FFFFFF",
             padding=0, 
             content=ft.Column(
                 controls=[
                     ft.Container(
-                        padding=ft.padding.only(top=25, left=25, right=20, bottom=25), 
+                        padding=ft.padding.only(top=10, left=25, right=20, bottom=25), 
                         content=ft.Column(
                             controls=[
                                 self.sidebar_header,
                                 *self.buttons_menu,
                             ],
-                            spacing=20,
+                            spacing=16,
                             horizontal_alignment=ft.CrossAxisAlignment.STRETCH 
                         )
                     )
@@ -196,14 +195,14 @@ class UI:
         # 7. Top Bar
         self.top_bar = ft.Container(
             padding=ft.padding.symmetric(horizontal=20, vertical=12),
-            bgcolor="#659980", 
+            bgcolor="#DFE3E1", 
             content=ft.Row(
                 controls=[
                     ft.Container(expand=True), 
                     ft.Row(
                         controls=[
-                            ft.Icon(ft.icons.ACCOUNT_CIRCLE, color="#ffffff", size=25),
-                            ft.Text(self.rol_usuario, color="#ffffff", size=20, weight=ft.FontWeight.W_500),
+                            ft.Icon(ft.icons.ACCOUNT_CIRCLE, color="#1A1D1A", size=25),
+                            ft.Text(self.rol_usuario, color="#1A1D1A", size=20, weight=ft.FontWeight.W_500),
                         ],
                         spacing=8,
                         vertical_alignment=ft.CrossAxisAlignment.CENTER
@@ -216,7 +215,7 @@ class UI:
         # 8. Main Content y estructura general
         self.main_content = ft.Container(
             expand=True,
-            bgcolor="#659980",
+            bgcolor="#DFE3E1",
             content=ft.Column(
                 controls=[
                     self.top_bar,
@@ -373,24 +372,44 @@ class UI:
         )
 
     def create_button(self, text: str, icono: ft.icons, funcion_click=None):
+        underline = ft.Container(
+            height=3,
+            bgcolor=None,
+            border_radius=2,
+            margin=ft.margin.only(top=4),
+            animate=ft.animation.Animation(180, ft.AnimationCurve.EASE_OUT),
+        )
+
         return ft.Container(
-            content=ft.Row(
+            content=ft.Column(
                 controls=[
-                    ft.Icon(name=icono, color="#D0D5DD", size=22),
-                    ft.Text(text, color="#EFF3EE", size=20, weight=ft.FontWeight.W_500),
+                    ft.Row(
+                        controls=[
+                            ft.Icon(name=icono, color="#1A1D1A", size=22),  
+                            ft.Text(text, color="#1A1D1A", size=18, weight=ft.FontWeight.W_500),  
+                        ],
+                        spacing=15,
+                    ),
+                    underline,
                 ],
-                spacing=15
+                spacing=0,
+                tight=True,
             ),
-            padding=ft.padding.symmetric(vertical=20, horizontal=15),
+            data=underline,
+            padding=ft.padding.symmetric(vertical=14, horizontal=15),
             border_radius=8,
             on_hover=lambda e: self.efecto_hover_boton(e),
             on_click=funcion_click,
-            animate=ft.animation.Animation(200, ft.AnimationCurve.EASE_OUT),
+            animate=ft.animation.Animation(180, ft.AnimationCurve.EASE_OUT),
         )
-    
+
     def efecto_hover_boton(self, e):
-        e.control.bgcolor = "#a1b8a7" if e.data == "true" else None
-        e.control.update()    
+        is_hovered = e.data == "true"
+        underline = e.control.data
+        if underline:
+            underline.bgcolor = "#F1BD1A" if is_hovered else None
+        e.control.bgcolor = "#F4F6F5" if is_hovered else None
+        e.control.update() 
 
     def close_section(self, e):
         from login import LoginView, SESSION_FILE
