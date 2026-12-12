@@ -156,16 +156,22 @@ def update_customer(data):
 # Funciones de la clase customers
 def search_customers(query_text):
     conn = get_db_connection()
-    if not conn: return []
+    if not conn:
+        return None
     try:
         cursor = conn.cursor()
 
-        q = f"%{query_text}%"
+        clean_query = str(query_text or "").strip().upper()
+        if not clean_query:
+            return None
+
+        q = f"%{clean_query}%"
 
         cursor.execute("""
             SELECT rif, nombre_negocio, propietario, tel_contacto, tel_compras, direccion_fiscal, direccion_fisica, latitud, longitud , codigo_cliente 
             FROM clientes 
-            WHERE UPPER(rif) LIKE UPPER(%s) OR UPPER(nombre_negocio) LIKE UPPER(%s)
+            WHERE UPPER(TRIM(rif)) LIKE %s OR UPPER(TRIM(nombre_negocio)) LIKE %s
+            ORDER BY nombre_negocio ASC
             LIMIT 1
         """, (q, q))
 
@@ -186,11 +192,13 @@ def search_customers(query_text):
             }
         return None
     except Exception as e:
-            print(f"[DB ERROR] Error al buscar cliente: {e}")
-            return None
+        print(f"[DB ERROR] Error al buscar cliente: {e}")
+        return None
     finally:
-            if cursor: cursor.close()
-            if conn: conn.close()
+        if cursor:
+            cursor.close()
+        if conn:
+            conn.close()
 
 
 def delete_customer_db(rif):
@@ -238,8 +246,8 @@ def get_all_customers():
             customers = []
             for row in rows:
                 customers.append({
-                    "rif": row[0],
-                    "nombre_negocio": row[1],
+                    "rif": str(row[0] or "").strip(),
+                    "nombre_negocio": str(row[1] or "").strip(),
                     "propietario": row[2],
                     "tel_contacto": row[3],
                     "tel_compras": row[4],

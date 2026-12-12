@@ -9,11 +9,13 @@ class RecordView:
     def __init__(self, ui_parent, show_title: bool = True):
         self.ui = ui_parent
         self.is_edit_mode = False
+        self.is_view_mode = False
         self.show_title = show_title
         self.latitude = 7.7669
         self.longitude = -72.2250
         self.maps_url = f"https://www.google.com/maps?q={self.latitude},{self.longitude}"
 
+       
         self.map_status_lbl = ft.Text(
             "Click para abrir mapa",
             color="#F5F3EE",
@@ -27,7 +29,10 @@ class RecordView:
             color="#F5F3EE",
             prefix_icon=ft.icons.STORE_ROUNDED,
             border_radius=10,
-            border_color="#47A5F3",
+            border_width=3,
+            border_color="#5A7434",
+            focused_border_color="#5A7434",
+            focused_border_width=3,
             bgcolor="#2c2c2c",
             max_length=40,
             on_change=self.sync_tooltip
@@ -40,7 +45,10 @@ class RecordView:
             color="#F5F3EE",
             prefix_icon=ft.icons.PERSON_ROUNDED,
             border_radius=10,
-            border_color="#47A5F3",
+            border_width=3,
+            border_color="#5A7434",
+            focused_border_color="#5A7434",
+            focused_border_width=3,
             bgcolor="#2c2c2c",
             max_length=40,
             on_change=self.on_owner_change
@@ -53,7 +61,10 @@ class RecordView:
             color="#F5F3EE",
             prefix_icon=ft.icons.PHONE_ROUNDED,
             border_radius=10,
-            border_color="#47A5F3",
+            border_width=3,
+            border_color="#5A7434",
+            focused_border_color="#5A7434",
+            focused_border_width=3,
             bgcolor="#2c2c2c",
             input_filter=ft.NumbersOnlyInputFilter(),
             max_length=15,
@@ -67,7 +78,10 @@ class RecordView:
             color="#F5F3EE",
             prefix_icon=ft.icons.PHONE_ROUNDED,
             border_radius=10,
-            border_color="#47A5F3",
+            border_width=3,
+            border_color="#5A7434",
+            focused_border_color="#5A7434",
+            focused_border_width=3,
             bgcolor="#2c2c2c",
             input_filter=ft.NumbersOnlyInputFilter(),
             max_length=15,
@@ -81,9 +95,12 @@ class RecordView:
             color="#F5F3EE",
             prefix_icon=ft.icons.ASSIGNMENT_IND_ROUNDED,
             border_radius=10,
-            border_color="#47A5F3",
+            border_width=3,
+            border_color="#5A7434",
+            focused_border_color="#5A7434",
+            focused_border_width=3,
             bgcolor="#2c2c2c",
-            max_length=12,
+            max_length=11,
             capitalization=ft.TextCapitalization.CHARACTERS,
             on_change=self.on_rif_change
         )
@@ -97,7 +114,10 @@ class RecordView:
             min_lines=3,
             max_lines=3,
             border_radius=10,
-            border_color="#47A5F3",
+            border_width=3,
+            border_color="#5A7434",
+            focused_border_color="#5A7434",
+            focused_border_width=3,
             bgcolor="#2c2c2c",
             max_length=250,
             on_change=self.sync_tooltip
@@ -110,7 +130,10 @@ class RecordView:
             color="#F5F3EE",
             prefix_icon=ft.icons.CONFIRMATION_NUMBER_OUTLINED,
             border_radius=10,
-            border_color="#47A5F3",
+            border_width=3,
+            border_color="#5A7434",
+            focused_border_color="#5A7434",
+            focused_border_width=3,
             bgcolor="#2c2c2c",
             max_length=20,
             on_change=self.sync_tooltip
@@ -126,21 +149,30 @@ class RecordView:
 
 
     def on_rif_change(self, e):
-        """Filtra y valida el RIF sin bugs al borrar la primera letra"""
-        raw_value = e.control.value or ""
-        
-       
-        upper_val = raw_value.upper()
-        
-      
-        clean_val = re.sub(r"[^JVEG0-9-]", "", upper_val)
-        
-       
-        if e.control.value != clean_val:
-            e.control.value = clean_val
+        """Fuerza que el RIF empiece por V o J seguido de '-' como segundo carácter."""
+        raw_value = (e.control.value or "").upper()
+        cleaned = re.sub(r"[^VJ0-9-]", "", raw_value)
+
+        if not cleaned:
+            formatted = ""
+        else:
+            # 1er carácter: solo V o J
+            first = cleaned[0] if cleaned[0] in ("V", "J") else ""
+            if not first:
+                formatted = ""
+            else:
+                rest = cleaned[1:].replace("-", "")
+                digits = re.sub(r"[^0-9]", "", rest)
+                # Si el usuario borró todo lo que iba después de V/J, dejamos solo V o J
+                if not digits and not raw_value.endswith("-"):
+                    formatted = first
+                else:
+                    formatted = f"{first}-{digits}"[:11]
+
+        if e.control.value != formatted:
+            e.control.value = formatted
             e.control.update()
-            
-        
+
         self.sync_tooltip(e)
 
     def on_owner_change(self, e):
@@ -174,7 +206,7 @@ class RecordView:
        
         if not all([
             (self.txt_name_business.value or "").strip(),
-            (self.txt_client_code.value or "").strip(),
+
             (self.txt_owner.value or "").strip(),
             (self.txt_tel_contact.value or "").strip(),
             (self.txt_tel_shopping.value or "").strip(),
@@ -252,7 +284,7 @@ class RecordView:
                 self.txt_tel_shopping,
             ],
             expand=True,
-            spacing=4
+            spacing=4,
         )
 
         right_column = ft.Column(
@@ -262,10 +294,10 @@ class RecordView:
                 self.create_field_label("CODIGO DE CLIENTE"),
                 self.txt_client_code,
                 self.create_field_label("DIRECCIÓN DE GOOGLE MAPS (DIRECCIÓN FÍSICA)"),
-                self.create_map_preview_card()
+                self.create_map_preview_card(),
             ],
             expand=True,
-            spacing=4
+            spacing=4,
         )
             
         
@@ -281,7 +313,7 @@ class RecordView:
                         ft.Text(
                             "REGISTRO DE NUEVO CLIENTE",
                             color="#1A1D1A",
-                            size=32,
+                            size=28,
                             weight=ft.FontWeight.BOLD,
                             text_align=ft.TextAlign.CENTER,
                             visible=self.show_title
@@ -305,35 +337,33 @@ class RecordView:
                             vertical_alignment=ft.CrossAxisAlignment.CENTER,
                             spacing=10
                         ),
+        
                         self.txt_tax_address,
 
                         ft.Container(height=15),
 
                         ft.Row(
                             controls=[
-                                ft.ElevatedButton(
-                                    text="GUARDAR",
-                                    icon=ft.icons.SAVE_ROUNDED,
+                                ft.Container(
+                                    content=ft.Icon(ft.icons.SAVE_ROUNDED, color="#F5F3EE", size=22),
                                     bgcolor="#5A7434",
-                                    color="#F5F3EE",
-                                    on_click = self.save_record,
-                                    style=ft.ButtonStyle(
-                                        padding=ft.padding.symmetric(horizontal=25, vertical=15)
-                                    )
+                                    padding=ft.padding.symmetric(horizontal=20, vertical=14),
+                                    border_radius=20,
+                                    tooltip="Guardar registro",
+                                    on_click=self.save_record,
                                 ),
-                                ft.ElevatedButton(
-                                    text="Cancelar",
-                                    icon=ft.icons.CANCEL_ROUNDED,
+                                ft.Container(
+                                    content=ft.Icon(ft.icons.CANCEL_ROUNDED, color="#F5F3EE", size=22),
                                     bgcolor="#5A7434",
-                                    color="#F5F3EE",
+                                    padding=ft.padding.symmetric(horizontal=20, vertical=14),
+                                    border_radius=20,
+                                    tooltip="Cancelar",
                                     on_click=self.on_click_cancel,
-                                    style=ft.ButtonStyle(
-                                        padding=ft.padding.symmetric(horizontal=25, vertical=15),
-                                    ),
+
                                 ),
                             ],
                             alignment=ft.MainAxisAlignment.END,
-                    spacing=15
+                            spacing=15,
                         )
                     ],
                     tight=True, 
@@ -370,7 +400,7 @@ class RecordView:
             height=160,
             padding=ft.padding.symmetric(vertical=6, horizontal=10),
             bgcolor="#2c2c2c",
-            border=ft.border.all(1, "#5A7434"),
+            border=ft.border.all(3, "#5A7434"),
             border_radius=8,
             clip_behavior=ft.ClipBehavior.HARD_EDGE,
             ink=True,
@@ -385,12 +415,17 @@ class RecordView:
                     self.map_status_lbl,
                     ft.Container(height=5),
                     ft.ElevatedButton(
-                        "Abrir Mapa",
-                        icon=ft.icons.MAP_ROUNDED,
+                    content=ft.Icon(ft.icons.MAP_ROUNDED, color="#F5F3EE"),
+                    bgcolor="#5A7434",
+                    color="#F5F3EE",
+                    tooltip="Abrir Mapa",
+                    style=ft.ButtonStyle(
                         bgcolor="#5A7434",
                         color="#F5F3EE",
-                        on_click=self.open_map_modal
-                    )
+                        padding=ft.padding.symmetric(horizontal=18, vertical=10),
+                    ),
+                    on_click=self.open_map_modal,
+                  )
                 ]
             )
         )
@@ -406,11 +441,16 @@ class RecordView:
 
         input_url = ft.TextField(
             label="Google Maps",
+            label_style=ft.TextStyle(color="#ffffff"),
             hint_text="Pasa el link (https://...) o coordenadas (7.7669, -72.2250)",
-            value=self.maps_url,
+            hint_style=ft.TextStyle(color="#ffffff"),
+            text_style=ft.TextStyle(color="#ffffff"),
+            color="#1A1D1A",
             border_color="#5A7434",
+            focused_border_color="#5A7434",
+            border_width=2,
             bgcolor="#2c2c2c",
-            expand=True
+            expand=True,
         )
 
         def open_in_browser(e):
@@ -448,36 +488,58 @@ class RecordView:
 
         map_modal = ft.AlertDialog(
             modal=True,
-            title=ft.Text("Selecciona La Ubicacion Real", color="#F5F3EE", size=18, weight=ft.FontWeight.BOLD),
+            bgcolor="#F4F6F5",
+            title=ft.Text(
+                "Selecciona La Ubicacion Real",
+                color="#1A1D1A",
+                size=18,
+                weight=ft.FontWeight.BOLD,
+            ),
             content=ft.Container(
                 width=520,
                 height=230,
                 content=ft.Column(
-                    spacing=12,
+                    spacing=20,
                     controls=[
                         ft.Text(
                             "1. clic en el botón para abrir Google Maps.\n"
                             "2. Haz clic con el botón derecho en el punto exacto del mapa para copiar las coordenadas\n"
                             "3. Pégalo en el campo de abajo.:",
-                            color="#F5F3EE",
-                            size=12
+                            color="#1A1D1A",
+                            size=12,
                         ),
                         ft.ElevatedButton(
-                            "Abrir Google Maps",
+                            "Google Maps",
                             icon=ft.icons.OPEN_IN_NEW,
                             bgcolor="#5A7434",
                             color="#F5F3EE",
-                            on_click=open_in_browser
+                            style=ft.ButtonStyle(
+                                bgcolor="#5A7434",
+                                color="#F5F3EE",
+                            ),
+                            on_click=open_in_browser,
                         ),
-                        input_url
-                    ]
-                )
+                        input_url,
+                    ],
+                ),
             ),
             actions=[
-                ft.TextButton("Cancel", on_click=close_modal),
-                ft.ElevatedButton("Confirmar localización ", bgcolor="#5A7434", color="#F5F3EE", on_click=save_location),
+                ft.TextButton(
+                    "Cancel",
+                    style=ft.ButtonStyle(color="#1A1D1A"),
+                    on_click=close_modal,
+                ),
+                ft.ElevatedButton(
+                    "Confirmar localización",
+                    bgcolor="#5A7434",
+                    color="#F5F3EE",
+                    style=ft.ButtonStyle(
+                        bgcolor="#5A7434",
+                        color="#F5F3EE",
+                    ),
+                    on_click=save_location,
+                ),
             ],
-            bgcolor="#2c2c2c"
         )
 
         self.ui.page.open(map_modal)
@@ -489,7 +551,6 @@ class RecordView:
         self.longitude = -72.2250
         self.maps_url = f"https://www.google.com/maps?q={self.latitude},{self.longitude}"
 
-      
         self.txt_rif.value = ""
         self.txt_client_code.value = ""
         self.txt_name_business.value = ""
@@ -499,11 +560,10 @@ class RecordView:
         self.txt_tax_address.value = ""
         self.txt_tax_address.disabled = False
 
-       
         self.chk_same_address.value = False
         self.map_status_lbl.value = "Click para abrir mapa"
         self.map_status_lbl.color = "#b3b3b3"
 
-        
+    
         
            
