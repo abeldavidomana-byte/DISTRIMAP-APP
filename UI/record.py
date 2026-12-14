@@ -23,118 +23,118 @@ class RecordView:
         )
 
         self.txt_name_business = ft.TextField(
-            hint_text="Nombre del negocio",
-            hint_style=ft.TextStyle(color="#F5F3EE"),
-            counter_style=ft.TextStyle(color="#1A1D1A"),
-            color="#F5F3EE",
+            hint_text="Ej. Bodega La Esperanza",
+            hint_style=ft.TextStyle(color="#1D1D1D"),
+            counter_style=ft.TextStyle(color="#1D1D1D"),
+            color="#1D1D1D",
             prefix_icon=ft.icons.STORE_ROUNDED,
             border_radius=10,
             border_width=3,
-            border_color="#5A7434",
-            focused_border_color="#5A7434",
+            border_color="#1D1D1D",
+            focused_border_color="#1D1D1D",
             focused_border_width=3,
-            bgcolor="#2c2c2c",
+            bgcolor="#ffffff",
             max_length=40,
             on_change=self.sync_tooltip
         )
 
         self.txt_owner = ft.TextField(
-            hint_text="Nombre propietario",
-            hint_style=ft.TextStyle(color="#F5F3EE"),
-            counter_style=ft.TextStyle(color="#1A1D1A"),
-            color="#F5F3EE",
+            hint_text="Ej. Carlos Mendoza",
+            hint_style=ft.TextStyle(color="#1D1D1D"),
+            counter_style=ft.TextStyle(color="#1D1D1D"),
+            color="#1D1D1D",
             prefix_icon=ft.icons.PERSON_ROUNDED,
             border_radius=10,
             border_width=3,
-            border_color="#5A7434",
-            focused_border_color="#5A7434",
+            border_color="#1D1D1D",
+            focused_border_color="#1D1D1D",
             focused_border_width=3,
-            bgcolor="#2c2c2c",
+            bgcolor="#ffffff",
             max_length=40,
             on_change=self.on_owner_change
         )
 
         self.txt_tel_contact = ft.TextField(
-            hint_text="Teléfono de contacto",
-            hint_style=ft.TextStyle(color="#F5F3EE"),
-            counter_style=ft.TextStyle(color="#1A1D1A"),
-            color="#F5F3EE",
+            hint_text="Ej. 0412-1234567",
+            hint_style=ft.TextStyle(color="#1D1D1D"),
+            counter_style=ft.TextStyle(color="#1D1D1D"),
+            color="#1D1D1D",
             prefix_icon=ft.icons.PHONE_ROUNDED,
             border_radius=10,
             border_width=3,
-            border_color="#5A7434",
-            focused_border_color="#5A7434",
+            border_color="#1D1D1D",
+            focused_border_color="#1D1D1D",
             focused_border_width=3,
-            bgcolor="#2c2c2c",
+            bgcolor="#ffffff",
             input_filter=ft.NumbersOnlyInputFilter(),
             max_length=15,
             on_change=self.sync_tooltip
         )
 
         self.txt_tel_shopping = ft.TextField(
-            hint_text="Teléfono de compras",
-            hint_style=ft.TextStyle(color="#F5F3EE"),
-            counter_style=ft.TextStyle(color="#1A1D1A"),
-            color="#F5F3EE",
+            hint_text="Ej. 0412-1234567",
+            hint_style=ft.TextStyle(color="#1D1D1D"),
+            counter_style=ft.TextStyle(color="#1D1D1D"),
+            color="#1D1D1D",
             prefix_icon=ft.icons.PHONE_ROUNDED,
             border_radius=10,
             border_width=3,
-            border_color="#5A7434",
-            focused_border_color="#5A7434",
+            border_color="#1D1D1D",
+            focused_border_color="#1D1D1D",
             focused_border_width=3,
-            bgcolor="#2c2c2c",
+            bgcolor="#ffffff",
             input_filter=ft.NumbersOnlyInputFilter(),
             max_length=15,
             on_change=self.sync_tooltip
         )
 
         self.txt_rif = ft.TextField(
-            hint_text="RIF / Identificación",
-            hint_style=ft.TextStyle(color="#F5F3EE"),
-            counter_style=ft.TextStyle(color="#1A1D1A"),
-            color="#F5F3EE",
+            hint_text="Ej. V-12345678-9",
+            hint_style=ft.TextStyle(color="#1D1D1D"),
+            counter_style=ft.TextStyle(color="#1D1D1D"),
+            color="#1D1D1D",
             prefix_icon=ft.icons.ASSIGNMENT_IND_ROUNDED,
             border_radius=10,
             border_width=3,
-            border_color="#5A7434",
-            focused_border_color="#5A7434",
+            border_color="#1D1D1D",
+            focused_border_color="#1D1D1D",
             focused_border_width=3,
-            bgcolor="#2c2c2c",
+            bgcolor="#ffffff",
             max_length=11,
             capitalization=ft.TextCapitalization.CHARACTERS,
             on_change=self.on_rif_change
         )
 
         self.txt_tax_address = ft.TextField(
-            hint_text="Dirección fiscal detallada...",
-            hint_style=ft.TextStyle(color="#F5F3EE"),
-            counter_style=ft.TextStyle(color="#1A1D1A"),
-            color="#F5F3EE",
+            hint_text="Ej. Calle Principal, Edificio A, Apartamento 101",
+            hint_style=ft.TextStyle(color="#1D1D1D"),
+            counter_style=ft.TextStyle(color="#1D1D1D"),
+            color="#1D1D1D",
             multiline=True,
             min_lines=3,
             max_lines=3,
             border_radius=10,
             border_width=3,
-            border_color="#5A7434",
-            focused_border_color="#5A7434",
+            border_color="#1D1D1D",
+            focused_border_color="#1D1D1D",
             focused_border_width=3,
-            bgcolor="#2c2c2c",
+            bgcolor="#ffffff",
             max_length=250,
             on_change=self.sync_tooltip
         )
 
         self.txt_client_code = ft.TextField(
-            hint_text="Código de cliente (Opcional)",
-            hint_style=ft.TextStyle(color="#F5F3EE"),
-            counter_style=ft.TextStyle(color="#1A1D1A"),
-            color="#F5F3EE",
+            hint_text="Ej. CLIENTE001",
+            hint_style=ft.TextStyle(color="#1D1D1D"),
+            counter_style=ft.TextStyle(color="#1D1D1D"),
+            color="#1D1D1D",
             prefix_icon=ft.icons.CONFIRMATION_NUMBER_OUTLINED,
             border_radius=10,
             border_width=3,
-            border_color="#5A7434",
-            focused_border_color="#5A7434",
+            border_color="#1D1D1D",
+            focused_border_color="#1D1D1D",
             focused_border_width=3,
-            bgcolor="#2c2c2c",
+            bgcolor="#ffffff",
             max_length=20,
             on_change=self.sync_tooltip
         )
@@ -143,7 +143,7 @@ class RecordView:
             value=False,
             fill_color="#5A7434",   
             check_color="#F4F6F5",  
-            border_side=ft.BorderSide(2, "#1A1D1A"),  # borde negro
+            border_side=ft.BorderSide(2, "#1D1D1D"),  # borde negro
             on_change=self.on_checkbox_same_address_change,
         )
 
@@ -345,7 +345,7 @@ class RecordView:
                         ft.Row(
                             controls=[
                                 ft.Container(
-                                    content=ft.Icon(ft.icons.SAVE_ROUNDED, color="#F5F3EE", size=22),
+                                    content=ft.Icon(ft.icons.SAVE_ROUNDED, color="#Ffffff", size=22),
                                     bgcolor="#5A7434",
                                     padding=ft.padding.symmetric(horizontal=20, vertical=14),
                                     border_radius=20,
@@ -353,7 +353,7 @@ class RecordView:
                                     on_click=self.save_record,
                                 ),
                                 ft.Container(
-                                    content=ft.Icon(ft.icons.CANCEL_ROUNDED, color="#F5F3EE", size=22),
+                                    content=ft.Icon(ft.icons.CANCEL_ROUNDED, color="#ffffff", size=22),
                                     bgcolor="#5A7434",
                                     padding=ft.padding.symmetric(horizontal=20, vertical=14),
                                     border_radius=20,
@@ -399,8 +399,8 @@ class RecordView:
         return ft.Container(
             height=160,
             padding=ft.padding.symmetric(vertical=6, horizontal=10),
-            bgcolor="#2c2c2c",
-            border=ft.border.all(3, "#5A7434"),
+            bgcolor="#ffffff",
+            border=ft.border.all(3, "#1A1D1A"),
             border_radius=8,
             clip_behavior=ft.ClipBehavior.HARD_EDGE,
             ink=True,
@@ -410,22 +410,23 @@ class RecordView:
                 horizontal_alignment=ft.CrossAxisAlignment.CENTER,
                 spacing=2,
                 controls=[
-                    ft.Icon(ft.icons.LOCATION_ON_ROUNDED, color="#5A7434", size=35),
-                    ft.Text("San Cristóbal, Táchira", color="#F5F3EE", size=15, weight=ft.FontWeight.BOLD),
+                    ft.Icon(ft.icons.LOCATION_ON_ROUNDED, color="#E09F00", size=35),
+                    ft.Text("San Cristóbal, Táchira", color="#1A1D1A", size=15, weight=ft.FontWeight.BOLD),
                     self.map_status_lbl,
                     ft.Container(height=5),
                     ft.ElevatedButton(
-                    content=ft.Icon(ft.icons.MAP_ROUNDED, color="#F5F3EE"),
-                    bgcolor="#5A7434",
-                    color="#F5F3EE",
+                    content=ft.Icon(ft.icons.MAP_ROUNDED, color="#E09F00", size=20),
+                    bgcolor="#ffffff",
+                    color="#1A1D1A",
                     tooltip="Abrir Mapa",
                     style=ft.ButtonStyle(
-                        bgcolor="#5A7434",
-                        color="#F5F3EE",
+                        bgcolor="#ffffff",
+                        color="#1A1D1A",
+                        side=ft.BorderSide(3, "#1D1D1D"),
                         padding=ft.padding.symmetric(horizontal=18, vertical=10),
                     ),
                     on_click=self.open_map_modal,
-                  )
+                )
                 ]
             )
         )
@@ -441,15 +442,15 @@ class RecordView:
 
         input_url = ft.TextField(
             label="Google Maps",
-            label_style=ft.TextStyle(color="#ffffff"),
+            label_style=ft.TextStyle(color="#1D1D1A"),
             hint_text="Pasa el link (https://...) o coordenadas (7.7669, -72.2250)",
-            hint_style=ft.TextStyle(color="#ffffff"),
-            text_style=ft.TextStyle(color="#ffffff"),
+            hint_style=ft.TextStyle(color="#1D1D1A"),
+            text_style=ft.TextStyle(color="#1D1D1A"),
             color="#1A1D1A",
-            border_color="#5A7434",
-            focused_border_color="#5A7434",
+            border_color="#1A1D1A",
+            focused_border_color="#1A1D1A",
             border_width=2,
-            bgcolor="#2c2c2c",
+            bgcolor="#ffffff",
             expand=True,
         )
 

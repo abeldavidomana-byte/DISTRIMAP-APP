@@ -18,16 +18,17 @@ class CostumersView:
         self.record_view = RecordView(ui_parent, show_title=False)
         self.orders_view = OrdersView(ui_parent, customer_view_parent=self)
 
-        self.lbl_result_title = ft.Text("", color="#F5F3EE", weight=ft.FontWeight.BOLD, size=18)
-        self.lbl_result_rif = ft.Text("", color="#F5F3EE", size=13)
+        self.lbl_result_title = ft.Text("", color="#1D1D1D", weight=ft.FontWeight.BOLD, size=18)
+        self.lbl_result_rif = ft.Text("", color="#1D1D1D", size=13)
 
         self.txt_search = ft.TextField(
             hint_text="Buscar Cliente por Rif o Nombre del Negocio",
-            hint_style=ft.TextStyle(color="#F5F3EE"),
+            hint_style=ft.TextStyle(color="#1D1D1D"),
+            color="#1D1D1D",
             border_radius=10,
-            border_color="#5A7434",
+            border_color="#1D1D1D",
             border_width=3,
-            bgcolor="#2c2c2c",
+            bgcolor="#ffffff",
             expand=True,
             height=45,
             content_padding=ft.padding.symmetric(horizontal=15, vertical=0),
@@ -92,10 +93,13 @@ class CostumersView:
                 ft.Container(
                     height=45,
                     width=45,
+                    bgcolor="#ffffff",
+                    border=ft.border.all(3, "#1D1D1D"),
+                    border_radius=10,
+                    alignment=ft.alignment.center,
                     content=ft.IconButton(
                         icon=ft.icons.SEARCH,
-                        icon_color="#ffffff",
-                        bgcolor="#5A7434",
+                        icon_color="#E09F00",
                         tooltip="Buscar",
                         on_click=self.on_search_submit,
                     ),
@@ -103,28 +107,34 @@ class CostumersView:
                 ft.Container(
                     height=45,
                     width=45,
+                    bgcolor="#ffffff",
+                    border=ft.border.all(3, "#1D1D1D"),
+                    border_radius=10,
+                    alignment=ft.alignment.center,
                     content=ft.IconButton(
                         icon=ft.icons.LIST_ALT_ROUNDED,
-                        icon_color="#ffffff",
-                        bgcolor="#5A7434",
+                        icon_color="#E09F00",
                         tooltip="Ver Lista",
-                        on_click=self.open_all_customers_modal
-                    )
+                        on_click=self.open_all_customers_modal,
+                    ),
                 ),
                 ft.Container(
                     height=45,
                     width=45,
+                    bgcolor="#ffffff",
+                    border=ft.border.all(3, "#1D1D1D"),
+                    border_radius=10,
+                    alignment=ft.alignment.center,
                     content=ft.IconButton(
                         icon=ft.icons.MAP_ROUNDED,
-                        icon_color="#ffffff",
-                        bgcolor="#5A7434",
+                        icon_color="#E09F00",
                         tooltip="Zonas",
-                        on_click=self.on_click_zones
-                    )
-                )
+                        on_click=self.on_click_zones,
+                    ),
+                ),
             ],
             vertical_alignment=ft.CrossAxisAlignment.CENTER,
-            spacing=10
+            spacing=10,
         )
 
         self.btn_card_delete = ft.IconButton(
@@ -172,12 +182,12 @@ class CostumersView:
             visible=False,
             alignment=ft.alignment.center_right,
             content=ft.TextButton(
-                content=ft.Text(
-                    "Volver",
+                content=ft.Icon(
+                    ft.icons.ARROW_BACK_ROUNDED,
                     color="#1A1D1A",
-                    size=13,
-                    weight=ft.FontWeight.W_500,
+                    size=30,
                 ),
+                tooltip="Volver",
                 style=ft.ButtonStyle(
                     padding=ft.padding.symmetric(horizontal=8, vertical=4),
                     overlay_color=ft.colors.with_opacity(0.06, "#1A1D1A"),
@@ -188,8 +198,8 @@ class CostumersView:
 
         self.result_card = ft.Container(
             visible=False,
-            bgcolor="#2c2c2c",
-            border=ft.border.all(3, "#5A7434"),
+            bgcolor="#ffffff",
+            border=ft.border.all(3, "#1A1D1A"),
             border_radius=8,
             padding=12,
             content=ft.Row(
@@ -272,19 +282,19 @@ class CostumersView:
         code_str = f" | Código: {client_data.get('codigo_cliente')}" if client_data.get("codigo_cliente") else ""
         title_txt = ft.Text(
             client_data.get("nombre_negocio", ""),
-            color="#F5F3EE",
+            color="#1A1D1A",
             weight=ft.FontWeight.BOLD,
             size=18,
         )
         rif_txt = ft.Text(
             f"RIF: {client_data.get('rif', '')}{code_str}",
-            color="#F5F3EE",
+            color="#1A1D1A",
             size=13,
         )
 
         return ft.Container(
-            bgcolor="#2c2c2c",
-            border=ft.border.all(3, "#5A7434"),
+            bgcolor="#ffffff",
+            border=ft.border.all(3, "#1A1D1A"),
             border_radius=8,
             padding=12,
             on_click=on_card_click,
@@ -293,7 +303,7 @@ class CostumersView:
                 vertical_alignment=ft.CrossAxisAlignment.CENTER,
                 controls=[
                     ft.Column(controls=[title_txt, rif_txt], spacing=2),
-                    ft.Icon(ft.icons.CHEVRON_RIGHT_ROUNDED, color="#F5F3EE"),
+                    ft.Icon(ft.icons.CHEVRON_RIGHT_ROUNDED, color="#E09F00"),
                 ],
             ),
         )
@@ -323,41 +333,24 @@ class CostumersView:
 
 
     def populate_form(self, client_data: dict):
-        def _fill(control):
-            if hasattr(control, "controls") and control.controls:
-                for child in control.controls:
-                    _fill(child)
-            if hasattr(control, "content") and control.content:
-                _fill(control.content)
-            if hasattr(control, "items") and control.items:
-                for child in control.items:
-                    _fill(child)
-            
-            if isinstance(control, ft.TextField):
-                hint = (control.hint_text or "").lower()
-                
-                if "nombre del negocio" in hint:
-                    control.value = client_data.get("nombre_negocio", "")
-                elif "propietario" in hint:
-                    control.value = client_data.get("propietario", "")
-                elif "contacto" in hint:
-                    control.value = client_data.get("tel_contacto", "")
-                elif "compras" in hint:
-                    control.value = client_data.get("tel_compras", "")
-                elif "rif" in hint or "identificación" in hint:
-                    control.value = client_data.get("rif", "")
-                elif "código" in hint or "codigo" in hint:
-                    control.value = client_data.get("codigo_cliente", "") or ""
-                elif "fiscal" in hint or "detallada" in hint:
-                    control.value = client_data.get("dir_fiscal", "")
-                
-        _fill(self.raw_form)
+
+        self.record_view.txt_name_business.value = client_data.get("nombre_negocio", "") or ""
+        self.record_view.txt_owner.value = client_data.get("propietario", "") or ""
+        self.record_view.txt_tel_contact.value = client_data.get("tel_contacto", "") or ""
+        self.record_view.txt_tel_shopping.value = client_data.get("tel_compras", "") or ""
+        self.record_view.txt_rif.value = client_data.get("rif", "") or ""
+        self.record_view.txt_client_code.value = client_data.get("codigo_cliente", "") or ""
+        self.record_view.txt_tax_address.value = (
+            client_data.get("dir_fiscal")
+            or client_data.get("direccion_fiscal")
+            or ""
+        )
 
         self.record_view.maps_url = client_data.get("direccion_fisica") or ""
         self.record_view.latitude = client_data.get("latitud")
         self.record_view.longitude = client_data.get("longitud")
 
-        if hasattr(self.record_view, 'map_status_lbl'):
+        if hasattr(self.record_view, "map_status_lbl"):
             self.record_view.map_status_lbl.value = ""
 
     
@@ -440,17 +433,21 @@ class CostumersView:
             self._set_form_read_only(control.content, read_only)
 
         if isinstance(control, ft.TextField):
-            hint = (control.hint_text or "").lower()
-            if "rif" in hint or "identificación" in hint:
+            if control is self.record_view.txt_rif:
                 control.disabled = False
                 control.read_only = True
             else:
                 control.disabled = False
                 control.read_only = read_only
 
-            control.border_color = "#5A7434"
+            control.bgcolor = "#ffffff"
+            control.color = "#1D1D1D"
+            control.text_style = ft.TextStyle(color="#1D1D1D")
+            control.border_color = "#1D1D1D"
+            control.focused_border_color = "#1D1D1D"
             control.border_width = 3
-
+            control.focused_border_width = 3
+            
         elif isinstance(control, ft.Checkbox):
             control.disabled = read_only
 
