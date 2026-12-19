@@ -23,6 +23,8 @@ class OrderDetailsView:
         self.selected_product = None
         self.is_new_order_mode = False
         self.on_back_callback = None
+        self._is_saving = False
+        self._is_adding_line = False
 
         self.lbl_client_name = ft.Text("", color="#1A1D1A", weight=ft.FontWeight.BOLD, size=16)
         self.lbl_client_rif = ft.Text("", color="#1A1D1A", size=13)
@@ -393,6 +395,9 @@ class OrderDetailsView:
         return rows
 
     def on_add_line(self, e):
+        if self._is_adding_line:
+            return
+
         if not self.selected_product:
             self._show_snackbar("⚠️ Selecciona un producto primero.", ft.colors.AMBER)
             return
@@ -407,45 +412,49 @@ class OrderDetailsView:
             self._show_snackbar("⚠️ La cantidad de paquetes debe ser un número entero.", ft.colors.RED)
             return
 
-        p = self.selected_product
-        cant_total = int(p.get("cantidad") if p.get("cantidad") is not None else p.get("stock", 0))
-        u_por_paq = int(p.get("unidades_por_paquete") if p.get("unidades_por_paquete") is not None else p.get("u_por_paq", 1))
-        if u_por_paq <= 0:
-            u_por_paq = 1
+        self._is_adding_line = True
+        try:
+            p = self.selected_product
+            cant_total = int(p.get("cantidad") if p.get("cantidad") is not None else p.get("stock", 0))
+            u_por_paq = int(p.get("unidades_por_paquete") if p.get("unidades_por_paquete") is not None else p.get("u_por_paq", 1))
+            if u_por_paq <= 0:
+                u_por_paq = 1
 
-        paquetes_disponibles = cant_total // u_por_paq
-        unidades_sueltas = cant_total % u_por_paq
+            paquetes_disponibles = cant_total // u_por_paq
+            unidades_sueltas = cant_total % u_por_paq
 
-        if amount > paquetes_disponibles:
-            detalle_sueltas = f" ({unidades_sueltas} und. sueltas)" if unidades_sueltas > 0 else ""
-            self._show_snackbar(
-                f"⚠️ Stock insuficiente. Solo hay {paquetes_disponibles} paquete(s) disponible(s){detalle_sueltas}.",
-                ft.colors.RED,
-            )
-            return
+            if amount > paquetes_disponibles:
+                detalle_sueltas = f" ({unidades_sueltas} und. sueltas)" if unidades_sueltas > 0 else ""
+                self._show_snackbar(
+                    f"⚠️ Stock insuficiente. Solo hay {paquetes_disponibles} paquete(s) disponible(s){detalle_sueltas}.",
+                    ft.colors.RED,
+                )
+                return
 
-        costo_regular = float(p.get("costo", 0.0))
-        precio_oferta = float(p.get("precio_oferta", 0.0))
-        precio_paquete = precio_oferta if (self.chk_oferta.value and precio_oferta > 0) else costo_regular
+            costo_regular = float(p.get("costo", 0.0))
+            precio_oferta = float(p.get("precio_oferta", 0.0))
+            precio_paquete = precio_oferta if (self.chk_oferta.value and precio_oferta > 0) else costo_regular
 
-        linea = {
-            "codigo": p.get("codigo"),
-            "producto": p.get("descripcion", "Producto"),
-            "cantidad": amount,
-            "precio": precio_paquete,
-            "unidades_por_paquete": u_por_paq,
-            "total": round(amount * precio_paquete, 2),
-        }
+            linea = {
+                "codigo": p.get("codigo"),
+                "producto": p.get("descripcion", "Producto"),
+                "cantidad": amount,
+                "precio": precio_paquete,
+                "unidades_por_paquete": u_por_paq,
+                "total": round(amount * precio_paquete, 2),
+            }
 
-        self.new_order_items.append(linea)
-        self.placeholder_table.rows = self._build_table_rows(self.new_order_items)
+            self.new_order_items.append(linea)
+            self.placeholder_table.rows = self._build_table_rows(self.new_order_items)
 
-        self._reset_input_row()
+            self._reset_input_row()
 
-        self._show_snackbar(f"✅ Agregado: {amount} paq. de {linea['producto']}", ft.colors.GREEN)
-        self.ui.page.update()
-        if self.input_coder.page is not None:
-            self.input_coder.focus()
+            self._show_snackbar(f"✅ Agregado: {amount} paq. de {linea['producto']}", ft.colors.GREEN)
+            self.ui.page.update()
+            if self.input_coder.page is not None:
+                self.input_coder.focus()
+        finally:
+            self._is_adding_line = False
 
     def on_click_remove_item(self, item):
         if item in self.new_order_items:
@@ -474,6 +483,8 @@ class OrderDetailsView:
             self.orders_view.return_from_details()
 
     def on_click_save_order(self, e):
+        if self._is_saving:
+            return
         if not self.new_order_items:
             snack = ft.SnackBar(ft.Text("El pedido no tiene productos."), bgcolor=ft.colors.RED)
             self.ui.page.overlay.append(snack)
@@ -481,8 +492,8 @@ class OrderDetailsView:
             self.ui.page.update()
             return
 
-        for btn in self.actions_buttons.controls:
-            btn.disabled = True
+        self._is_saving = True
+        self._set_action_buttons_disabled(True)
         self.ui.page.update()
 
         items_para_bd = []
@@ -507,49 +518,49 @@ class OrderDetailsView:
         ref_text = (self.txt_referencia_pedido.value or "").strip() or "Sin referencia"
 
         def process_save():
-            user_role, username = self._get_current_user_session()
-            vendedor = username if username else "Vendedor"
+            try:
+                user_role, username = self._get_current_user_session()
+                vendedor = username if username else "Vendedor"
 
-            exito = False
-            msg_backend = "Error desconocido"
-
-            if self.editing_order_code:
-                order_code = self.editing_order_code
-                resultado = update_order(order_code, total_pedido, ref_text, items_para_bd)
-            else:
-                rand_code = "".join(random.choices(string.ascii_uppercase + string.digits, k=4))
-                order_code = f"P-{rand_code}"
-                resultado = create_order(order_code, rif_cliente, vendedor, total_pedido, ref_text, items_para_bd)
-
-            if isinstance(resultado, tuple) and len(resultado) == 2:
-                exito, msg_backend = resultado
-            elif isinstance(resultado, bool):
-                exito = resultado
-                accion = "modificado" if self.editing_order_code else "guardado"
-                msg_backend = f"¡Pedido #{order_code} {accion} con éxito!" if exito else f"Error al {accion} el pedido."
-            else:
                 exito = False
-                msg_backend = str(resultado) if resultado else "Error en la base de datos."
+                msg_backend = "Error desconocido"
 
-            snack_color = ft.colors.GREEN if exito else ft.colors.RED
-            snack = ft.SnackBar(ft.Text(msg_backend), bgcolor=snack_color)
-            self.ui.page.overlay.append(snack)
-            snack.open = True
+                if self.editing_order_code:
+                    order_code = self.editing_order_code
+                    resultado = update_order(order_code, total_pedido, ref_text, items_para_bd)
+                else:
+                    rand_code = "".join(random.choices(string.ascii_uppercase + string.digits, k=4))
+                    order_code = f"P-{rand_code}"
+                    resultado = create_order(order_code, rif_cliente, vendedor, total_pedido, ref_text, items_para_bd)
 
-            for btn in self.actions_buttons.controls:
-                btn.disabled = False
+                if isinstance(resultado, tuple) and len(resultado) == 2:
+                    exito, msg_backend = resultado
+                elif isinstance(resultado, bool):
+                    exito = resultado
+                    accion = "modificado" if self.editing_order_code else "guardado"
+                    msg_backend = f"¡Pedido #{order_code} {accion} con éxito!" if exito else f"Error al {accion} el pedido."
+                else:
+                    exito = False
+                    msg_backend = str(resultado) if resultado else "Error en la base de datos."
 
-            if exito:
-                self.editing_order_code = None
-                self.is_new_order_mode = False
-                self.txt_referencia_pedido.visible = False
-                self._hide_suggestions()
-                self.lbl_state_view.value = "Historial de Pedidos."
-                self.lbl_state_view.color = "#1A1D1A"
-                self._refresh_deliveries_if_mounted()
-                self._notify_back()
+                snack_color = ft.colors.GREEN if exito else ft.colors.RED
+                snack = ft.SnackBar(ft.Text(msg_backend), bgcolor=snack_color)
+                self.ui.page.overlay.append(snack)
+                snack.open = True
 
-            self.ui.page.update()
+                if exito:
+                    self.editing_order_code = None
+                    self.is_new_order_mode = False
+                    self.txt_referencia_pedido.visible = False
+                    self._hide_suggestions()
+                    self.lbl_state_view.value = "Historial de Pedidos."
+                    self.lbl_state_view.color = "#1A1D1A"
+                    self._refresh_deliveries_if_mounted()
+                    self._notify_back()
+            finally:
+                self._is_saving = False
+                self._set_action_buttons_disabled(False)
+                self.ui.page.update()
 
         self.ui.page.run_thread(process_save)
 
@@ -1145,3 +1156,12 @@ class OrderDetailsView:
     def _refresh_deliveries_if_mounted(self):
         if self.orders_view and hasattr(self.orders_view, "_refresh_deliveries_if_mounted"):
             self.orders_view._refresh_deliveries_if_mounted()
+
+    def _set_action_buttons_disabled(self, disabled: bool):
+        for ctrl in self.actions_buttons.controls:
+            if isinstance(ctrl, ft.ElevatedButton):
+                ctrl.disabled = disabled
+            elif isinstance(ctrl, ft.Row):
+                for child in ctrl.controls:
+                    if hasattr(child, "disabled"):
+                        child.disabled = disabled

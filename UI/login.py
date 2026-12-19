@@ -7,7 +7,8 @@ import os
 from Backend.dlb_manager import verific_log_in , is_system_locked , check_for_updates
 from Backend.updater import download_and_apply_update
 VERSION_ACTUAL = "1.3.1"
-SESSION_FILE = "session.json"
+BASE_DIR = sys._MEIPASS if getattr(sys, "frozen", False) else os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+SESSION_FILE = os.path.join(BASE_DIR, "session.json")
 
 def get_asset_path(relative_path):
     if getattr(sys, 'frozen', False):
@@ -121,6 +122,7 @@ class LoginView:
 
         def tarea_login():
             rol = verific_log_in(usuario, password)
+            print(f"[DEBUG LOGIN VIEW] usuario={usuario!r} rol_retornado={rol!r} on_login_success={self.on_login_success}")
 
             if rol:
                 if self.chk_recordar.value:
@@ -131,6 +133,7 @@ class LoginView:
                     except OSError as ex:
                         print(f"No se pudo guardar la sesión: {ex}")
 
+                print("[DEBUG LOGIN VIEW] llamando a on_login_success...")
                 self.on_login_success(rol, usuario)
             else:
                 self.lbl_error.value = "Usuario o contraseña incorrectos."
@@ -322,20 +325,26 @@ def main(page: ft.Page):
     page.window.width = 1280
     page.window.height = 720
     page.window.resizable = True
-    page.padding = 0  
+    page.padding = 0
     page.bgcolor = "#659980"
     page.vertical_alignment = ft.MainAxisAlignment.CENTER
     page.horizontal_alignment = ft.CrossAxisAlignment.CENTER
     page.window.center()
 
-    if is_system_locked():
+
+
+    def log_in(rol_usuario, usuario=""):
+        print(f"[DEBUG LOGIN FILE] {__file__}")
+        rol_clean = str(rol_usuario or "").strip().lower()
+        locked_state = is_system_locked()
+        print(f"[DEBUG LOCK] usuario={usuario!r} rol_raw={rol_usuario!r} rol_clean={rol_clean!r} locked={locked_state}")
+
+        if rol_clean != "owner" and locked_state:
+            print("[DEBUG LOCK] -> entrando a show_locked_screen(page)")
             show_locked_screen(page)
             return
 
-    def log_in(rol_usuario, usuario=""):
-        if is_system_locked():
-            show_locked_screen(page)
-            return
+        print("[DEBUG LOCK] -> pasando a UI(page, ...)")
 
         login_cont = getattr(page, "_login_container", None)
         if login_cont is not None and getattr(login_cont, "page", None) is page:
@@ -358,7 +367,7 @@ def main(page: ft.Page):
                 page._login_container.update()
             except (AssertionError, Exception):
                 pass
-   
+
     if os.path.exists(SESSION_FILE):
         try:
             with open(SESSION_FILE, "r") as f:
@@ -366,23 +375,32 @@ def main(page: ft.Page):
                 rol_guardado = data.get("rol")
                 usuario_guardado = data.get("usuario", "")
                 if rol_guardado:
+                    rol_clean = str(rol_guardado).strip().lower()
+                    locked_sess = is_system_locked()
+                    if rol_clean != "owner" and locked_sess:
+                        try:
+                            if os.path.exists(SESSION_FILE):
+                                os.remove(SESSION_FILE)
+                        except OSError:
+                            pass
+                        show_locked_screen(page)
+                        return
                     log_in(rol_guardado, usuario_guardado)
                     return
         except Exception as e:
             print(f"Error leyendo sesión: {e}")
 
-   
     login = LoginView(page, on_login_success=log_in)
     content_major_login = ft.Container(
-            alignment=ft.alignment.center,
-            bgcolor="#659980",
-            content=login.build()
-        )
-    
+        alignment=ft.alignment.center,
+        bgcolor="#659980",
+        content=login.build(),
+    )
+
     page._login_container = content_major_login
     page.add(content_major_login)
     page.update()
-    login._check_updates_in_bg()  # Llamada a la función de actualización en segundo plano
+    login._check_updates_in_bg() # Llamada a la función de actualización en segundo plano
     
 
 if __name__ == "__main__":

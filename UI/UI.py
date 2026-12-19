@@ -305,6 +305,9 @@ class UI:
         elif view_key == "inventory" and hasattr(self, "ui_inventory") and hasattr(self.ui_inventory, "reload_data"):
             self.ui_inventory.reload_data()
 
+        elif view_key == "security" and hasattr(self, "ui_security") and hasattr(self.ui_security, "sync_status"):
+            self.ui_security.sync_status(update_control=True)
+
         if self.app_body.page is not None:
             self.app_body.update()
         else:
@@ -412,12 +415,12 @@ class UI:
         e.control.update() 
 
     def close_section(self, e):
-        from login import LoginView, SESSION_FILE
+        from login import LoginView, SESSION_FILE, show_locked_screen
+        from Backend.dlb_manager import is_system_locked
 
-        session_path = SESSION_FILE if os.path.isabs(SESSION_FILE) else os.path.join(os.path.abspath("."), SESSION_FILE)
-        if os.path.exists(session_path):
+        if os.path.exists(SESSION_FILE):
             try:
-                os.remove(session_path)
+                os.remove(SESSION_FILE)
             except OSError as ex:
                 print(f"No se pudo eliminar sesión: {ex}")
 
@@ -426,6 +429,16 @@ class UI:
         self.page.horizontal_alignment = ft.CrossAxisAlignment.CENTER
 
         def entrar_al_sistema_desde_logout(rol_usuario, usuario=""):
+            rol_clean = str(rol_usuario or "").strip().lower()
+            if rol_clean != "owner" and is_system_locked():
+                try:
+                    if os.path.exists(SESSION_FILE):
+                        os.remove(SESSION_FILE)
+                except OSError:
+                    pass
+                show_locked_screen(self.page)
+                return
+
             self.page.bgcolor = "#659980"
             self.page.vertical_alignment = ft.MainAxisAlignment.START
             self.page.horizontal_alignment = ft.CrossAxisAlignment.START

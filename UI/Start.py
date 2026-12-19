@@ -62,7 +62,7 @@ class StartView:
             return ft.Container(
                 bgcolor="#ffffff",
                 border_radius=10,
-                border=ft.border.all(3, "#5A7434"),
+                border=ft.border.all(3, "#1D1A1D"),
                 padding=20,
                 expand=True,
                 content=ft.Column(
@@ -147,7 +147,7 @@ class StartView:
 
         movements_container = ft.Container(
             bgcolor="#ffffff",
-            border=ft.border.all(3, "#5A7434"),
+            border=ft.border.all(3, "#1A1D1A"),
             border_radius=10,
             padding=20,
             alignment=ft.alignment.center,

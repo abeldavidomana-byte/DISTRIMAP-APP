@@ -203,7 +203,7 @@ class OrdersView:
         self.history_screen_box = ft.Column(
             controls=[
                 ft.Container(
-                    padding=ft.padding.only(top=10),
+                    padding=ft.padding.only(top=5),
                     content=ft.Text(
                         "ZONA DE PEDIDOS",
                         color="#1A1D1A",

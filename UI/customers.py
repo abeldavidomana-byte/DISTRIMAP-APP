@@ -679,19 +679,19 @@ class CostumersView:
     def on_click_zones(self, e):
         if not hasattr(self, "zones_view"):
             self.zones_view = ZonesView(self.ui)
+            # self.zones_view.set_sellers(vendedores_desde_dlb_manager)
 
-        self.lbl_main_title.visible = False
-        self.search_bar.visible = False
-        self.result_card.visible = False
-        self.form_container.expand = True
-        self.form_container.vertical_alignment = ft.MainAxisAlignment.START
-        self.form_container.horizontal_alignment = ft.CrossAxisAlignment.STRETCH
-        self.form_container.controls = [
-            self.zones_view.get_content(on_back=self.on_click_cancel_form)
-        ]
-        self.form_container.visible = True
-        self.ui.page.update()
-           
+        def abrir_formulario():
+            self.lbl_main_title.visible = False
+            self.search_bar.visible = False
+            self.result_card.visible = False
+            self.form_container.controls = [
+                self.zones_view.get_content(on_back=self.on_click_cancel_form)
+            ]
+            self.form_container.visible = True
+            self.ui.page.update()
+
+        self.zones_view.open_zones_entry_modal(on_open_form=abrir_formulario)
 
     def select_customer_from_list(self, client_data: dict):
         self.ui.page.dialog.open = False

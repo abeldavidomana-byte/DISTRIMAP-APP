@@ -5,6 +5,7 @@ import hashlib
 import hmac
 from dotenv import load_dotenv
 import psycopg2
+from psycopg2.extras import execute_values
 from Backend.inventory_logic import InventoryLogic
 if getattr(sys, 'frozen', False):
     
@@ -73,6 +74,7 @@ def verific_log_in(nombre_usuario, password):
                 return None
 
             rol, stored_pass = resultado[0], resultado[1]
+            print(f"[DEBUG AUTH] file={__file__} usuario={nombre_usuario!r} rol_db={rol!r}")
             if _verify_password(password, stored_pass):
                 if stored_pass and not stored_pass.startswith("pbkdf2_sha256$"):
                     cursor.execute(
@@ -298,27 +300,32 @@ def get_orders_by_client(cliente_rif, user_role=None, username=None):
 
         filas_pedidos = cursor.fetchall()
 
-        pedidos = []
+        codigos_pedidos = [fila[0] for fila in filas_pedidos]
+        detalles_por_pedido = {cod: [] for cod in codigos_pedidos}
 
+        if codigos_pedidos:
+            query_detalles = """
+                SELECT d.codigo_pedido, d.codigo_producto, p.descripcion, d.cantidad,
+                       d.precio_unitario, d.subtotal, COALESCE(p.unidades_por_paquete, 1),
+                       p.costo, COALESCE(p.precio_bs, 0.0)
+                FROM detalles_pedido d
+                JOIN productos p ON d.codigo_producto = p.codigo
+                WHERE d.codigo_pedido = ANY(%s);
+            """
+            cursor.execute(query_detalles, (codigos_pedidos,))
+            for det in cursor.fetchall():
+                detalles_por_pedido.setdefault(det[0], []).append(det[1:])
+
+        pedidos = []
         tasa_bcv = get_tasa_bcv_db() or 0.0
 
         for fila in filas_pedidos:
             codigo_pedido = fila[0]
-
-         
-            query_detalles = """
-                SELECT d.codigo_producto, p.descripcion, d.cantidad, d.precio_unitario, d.subtotal, COALESCE(p.unidades_por_paquete, 1), p.costo, COALESCE(p.precio_bs, 0.0)
-                FROM detalles_pedido d
-                JOIN productos p ON d.codigo_producto = p.codigo
-                WHERE d.codigo_pedido = %s;
-            """
-            cursor.execute(query_detalles, (codigo_pedido,))
-            filas_detalles = cursor.fetchall()
+            filas_detalles = detalles_por_pedido.get(codigo_pedido, [])
 
             items = []
             total_pedido_calculado = 0.0
 
-       
             for det in filas_detalles:
                 p_cant = det[2]
                 precio_paquete = float(det[3])
@@ -343,19 +350,18 @@ def get_orders_by_client(cliente_rif, user_role=None, username=None):
                     "subtotal": subtotal_item,
                     "unidades_por_paquete": u_por_paq,
                     "costo": float(det[6]) if det[6] is not None else 0.0,
-                    "precio_bs" : p_bs
+                    "precio_bs": p_bs,
                 })
 
-           
             pedidos.append({
                 "codigo": codigo_pedido,
                 "fecha": fila[1].strftime('%Y-%m-%d') if fila[1] else "",
                 "estado": fila[2],
                 "eta": str(fila[3]) if fila[3] else "",
-                "total": f"{total_pedido_calculado:.2f}",  # <--- ESTA ES LA VARIABLE QUE REEMPLAZA A fila[4]
+                "total": f"{total_pedido_calculado:.2f}",
                 "referencia": fila[5] if fila[5] else "Sin referencia",
                 "vendedor": fila[6],
-                "items": items
+                "items": items,
             })
 
         return pedidos
@@ -483,19 +489,28 @@ def get_product_by_code(product_code):
         conn.close()
 
 def _insert_detalls_pedido(cursor, order_code, items_list):
+    if not items_list:
+        return
 
-    for item in items_list:
-        cod_prod = item.get("codigo") or item.get("codigo_producto")
-        cant = int(item.get("cantidad", 1))
-        precio = float(item.get("precio") or item.get("precio_unitario") or 0.0)
-        subtotal = float(item.get("total") or item.get("subtotal") or 0.0)
-        cursor.execute(
-            """
-            INSERT INTO detalles_pedido (codigo_pedido, codigo_producto, cantidad, precio_unitario, subtotal)
-            VALUES (%s, %s, %s, %s, %s);
-            """,
-            (order_code, cod_prod, cant, precio, subtotal)
+    values = [
+        (
+            order_code,
+            item.get("codigo") or item.get("codigo_producto"),
+            int(item.get("cantidad", 1)),
+            float(item.get("precio") or item.get("precio_unitario") or 0.0),
+            float(item.get("total") or item.get("subtotal") or 0.0),
         )
+        for item in items_list
+    ]
+
+    execute_values(
+        cursor,
+        """
+        INSERT INTO detalles_pedido (codigo_pedido, codigo_producto, cantidad, precio_unitario, subtotal)
+        VALUES %s;
+        """,
+        values,
+    )
 
 
 def create_order(order_code, client_rif, seller, total_amount, reference, items_list):
@@ -1132,15 +1147,19 @@ def update_user_password(user_id, nueva_password):
 # Funciones de Seguridad:
 
 
+   
+
 def is_system_locked():
     """Verifica si el sistema se encuentra bloqueado en la base de datos Neon."""
     conn = get_db_connection()
     if not conn:
+        print("[DEBUG LOCK] get_db_connection() devolvió None")
         return False
     try:
         with conn.cursor() as cursor:
             cursor.execute("SELECT sistema_bloqueado FROM configuracion_sistema WHERE id = 1;")
             resultado = cursor.fetchone()
+            print(f"[DEBUG LOCK] SELECT configuracion_sistema id=1 -> {resultado}")
             if resultado:
                 return bool(resultado[0])
             return False
@@ -1155,6 +1174,7 @@ def lock_system_db(status=True):
     """Actualiza la bandera de bloqueo en Neon (True para bloquear, False para desbloquear)."""
     conn = get_db_connection()
     if not conn:
+        print(f"[DEBUG LOCK] lock_system_db({status}) -> sin conexión")
         return False
     try:
         with conn.cursor() as cursor:
@@ -1163,6 +1183,7 @@ def lock_system_db(status=True):
                 (status,)
             )
             conn.commit()
+            print(f"[DEBUG LOCK] lock_system_db({status}) -> commit OK en id=1")
             return True
     except Exception as e:
         print(f"[DB ERROR] Error al actualizar estado de bloqueo: {e}")
@@ -1348,3 +1369,302 @@ def check_for_updates(current_version: str):
         return None
     finally:
         conn.close()
+
+
+    # Funciones de Zonas
+
+
+
+def ensure_zones_tables():
+    conn = get_db_connection()
+    if not conn:
+        return False
+    try:
+        with conn.cursor() as cur:
+            cur.execute("""
+                CREATE TABLE IF NOT EXISTS zonas (
+                    id SERIAL PRIMARY KEY,
+                    estado VARCHAR(80) NOT NULL,
+                    nombre VARCHAR(140) NOT NULL,
+                    limite_inicio TEXT NOT NULL DEFAULT '',
+                    limite_fin TEXT NOT NULL DEFAULT '',
+                    ruta TEXT NOT NULL DEFAULT '',
+                    puntos JSONB NOT NULL DEFAULT '[]'::jsonb,
+                    creado_en TIMESTAMP NOT NULL DEFAULT NOW(),
+                    UNIQUE (estado, nombre)
+                );
+            """)
+            cur.execute("""
+                CREATE TABLE IF NOT EXISTS zona_vendedores (
+                    zona_id INTEGER NOT NULL REFERENCES zonas(id) ON DELETE CASCADE,
+                    vendedor_usuario VARCHAR(100) NOT NULL,
+                    asignado_en TIMESTAMP NOT NULL DEFAULT NOW(),
+                    PRIMARY KEY (zona_id, vendedor_usuario)
+                );
+            """)
+            cur.execute("CREATE INDEX IF NOT EXISTS idx_zonas_estado ON zonas(estado);")
+            cur.execute(
+                "CREATE INDEX IF NOT EXISTS idx_zona_vendedores_vendedor "
+                "ON zona_vendedores(LOWER(TRIM(vendedor_usuario)));"
+            )
+        conn.commit()
+        return True
+    except Exception as e:
+        print(f"[DB ERROR] ensure_zones_tables: {e}")
+        conn.rollback()
+        return False
+    finally:
+        conn.close()
+
+
+def get_sellers_usernames() -> list[str]:
+    conn = get_db_connection()
+    if not conn:
+        return []
+    try:
+        with conn.cursor() as cur:
+            cur.execute("""
+                SELECT nombre_usuario
+                FROM usuarios
+                WHERE LOWER(TRIM(rol)) = 'vendedor'
+                ORDER BY nombre_usuario ASC;
+            """)
+            return [row[0] for row in cur.fetchall() if row and row[0]]
+    except Exception as e:
+        print(f"[DB ERROR] get_sellers_usernames: {e}")
+        return []
+    finally:
+        conn.close()
+
+
+def _map_zone_rows(rows) -> list[dict]:
+    zones = []
+    for r in rows:
+        puntos = r[6] if isinstance(r[6], list) else json.loads(r[6] or "[]")
+        zones.append({
+            "id": r[0],
+            "estado": r[1],
+            "nombre": r[2],
+            "limite_inicio": r[3],
+            "limite_fin": r[4],
+            "ruta": r[5],
+            "puntos": puntos,
+            "vendedores": list(r[7] or []),
+        })
+    return zones
+
+
+def get_all_zones_with_sellers() -> list[dict]:
+    conn = get_db_connection()
+    if not conn:
+        return []
+    try:
+        with conn.cursor() as cur:
+            cur.execute("""
+                SELECT
+                    z.id,
+                    z.estado,
+                    z.nombre,
+                    COALESCE(z.limite_inicio, ''),
+                    COALESCE(z.limite_fin, ''),
+                    COALESCE(z.ruta, ''),
+                    COALESCE(z.puntos, '[]'::jsonb),
+                    COALESCE(
+                        ARRAY_AGG(zv.vendedor_usuario ORDER BY zv.vendedor_usuario)
+                        FILTER (WHERE zv.vendedor_usuario IS NOT NULL),
+                        '{}'
+                    ) AS vendedores
+                FROM zonas z
+                LEFT JOIN zona_vendedores zv ON zv.zona_id = z.id
+                GROUP BY z.id
+                ORDER BY z.estado ASC, z.nombre ASC;
+            """)
+            return _map_zone_rows(cur.fetchall())
+    except Exception as e:
+        print(f"[DB ERROR] get_all_zones_with_sellers: {e}")
+        return []
+    finally:
+        conn.close()
+
+
+def get_zones_for_seller(username: str) -> list[dict]:
+    clean_user = (username or "").strip()
+    if not clean_user:
+        return []
+    conn = get_db_connection()
+    if not conn:
+        return []
+    try:
+        with conn.cursor() as cur:
+            cur.execute("""
+                SELECT
+                    z.id,
+                    z.estado,
+                    z.nombre,
+                    COALESCE(z.limite_inicio, ''),
+                    COALESCE(z.limite_fin, ''),
+                    COALESCE(z.ruta, ''),
+                    COALESCE(z.puntos, '[]'::jsonb),
+                    COALESCE(
+                        ARRAY_AGG(zv2.vendedor_usuario ORDER BY zv2.vendedor_usuario)
+                        FILTER (WHERE zv2.vendedor_usuario IS NOT NULL),
+                        '{}'
+                    ) AS vendedores
+                FROM zonas z
+                JOIN zona_vendedores zv_filter
+                    ON zv_filter.zona_id = z.id
+                   AND LOWER(TRIM(zv_filter.vendedor_usuario)) = LOWER(TRIM(%s))
+                LEFT JOIN zona_vendedores zv2 ON zv2.zona_id = z.id
+                GROUP BY z.id
+                ORDER BY z.estado ASC, z.nombre ASC;
+            """, (clean_user,))
+            return _map_zone_rows(cur.fetchall())
+    except Exception as e:
+        print(f"[DB ERROR] get_zones_for_seller: {e}")
+        return []
+    finally:
+        conn.close()
+
+
+def create_zone_with_sellers(zone_data: dict) -> int | None:
+    conn = get_db_connection()
+    if not conn:
+        return None
+    try:
+        estado = (zone_data.get("estado") or "").strip()
+        nombre = (zone_data.get("nombre") or "").strip()
+        limite_inicio = (zone_data.get("limite_inicio") or "").strip()
+        limite_fin = (zone_data.get("limite_fin") or "").strip()
+        ruta = (zone_data.get("ruta") or "").strip()
+        puntos = zone_data.get("puntos") or []
+        vendedores = sorted(
+            {(s or "").strip() for s in (zone_data.get("vendedores") or []) if (s or "").strip()},
+            key=str.lower,
+        )
+
+        with conn.cursor() as cur:
+            cur.execute("""
+                INSERT INTO zonas (estado, nombre, limite_inicio, limite_fin, ruta, puntos)
+                VALUES (%s, %s, %s, %s, %s, %s::jsonb)
+                RETURNING id;
+            """, (estado, nombre, limite_inicio, limite_fin, ruta, json.dumps(puntos, ensure_ascii=False)))
+            zona_id = cur.fetchone()[0]
+
+            for seller in vendedores:
+                cur.execute("""
+                    INSERT INTO zona_vendedores (zona_id, vendedor_usuario)
+                    VALUES (%s, %s)
+                    ON CONFLICT DO NOTHING;
+                """, (zona_id, seller))
+
+        conn.commit()
+        return zona_id
+    except Exception as e:
+        print(f"[DB ERROR] create_zone_with_sellers: {e}")
+        conn.rollback()
+        return None
+    finally:
+        conn.close()
+
+
+def update_zone_points(zona_id: int, puntos: list[dict]) -> bool:
+    conn = get_db_connection()
+    if not conn:
+        return False
+    try:
+        clean_points = [
+            {
+                "label": (p.get("label") or f"Punto {i + 1}").strip(),
+                "coords": (p.get("coords") or "").strip(),
+            }
+            for i, p in enumerate(puntos or [])
+            if (p.get("coords") or "").strip()
+        ]
+        with conn.cursor() as cur:
+            cur.execute(
+                """
+                UPDATE zonas
+                SET puntos = %s::jsonb
+                WHERE id = %s;
+                """,
+                (json.dumps(clean_points, ensure_ascii=False), zona_id),
+            )
+        conn.commit()
+        return True
+    except Exception as e:
+        print(f"[DB ERROR] update_zone_points: {e}")
+        conn.rollback()
+        return False
+    finally:
+        conn.close()
+
+
+def update_zone_with_sellers(zona_id: int, zone_data: dict) -> bool:
+    conn = get_db_connection()
+    if not conn:
+        return False
+    try:
+        estado = (zone_data.get("estado") or "").strip()
+        nombre = (zone_data.get("nombre") or "").strip()
+        limite_inicio = (zone_data.get("limite_inicio") or "").strip()
+        limite_fin = (zone_data.get("limite_fin") or "").strip()
+        ruta = (zone_data.get("ruta") or "").strip()
+        puntos = [
+            {
+                "label": (p.get("label") or f"Punto {i + 1}").strip(),
+                "coords": (p.get("coords") or "").strip(),
+            }
+            for i, p in enumerate(zone_data.get("puntos") or [])
+            if (p.get("coords") or "").strip()
+        ]
+        vendedores = sorted(
+            {
+                (s or "").strip()
+                for s in (zone_data.get("vendedores") or [])
+                if (s or "").strip()
+            },
+            key=str.lower,
+        )
+
+        with conn.cursor() as cur:
+            cur.execute(
+                """
+                UPDATE zonas
+                SET estado = %s,
+                    nombre = %s,
+                    limite_inicio = %s,
+                    limite_fin = %s,
+                    ruta = %s,
+                    puntos = %s::jsonb
+                WHERE id = %s;
+                """,
+                (
+                    estado,
+                    nombre,
+                    limite_inicio,
+                    limite_fin,
+                    ruta,
+                    json.dumps(puntos, ensure_ascii=False),
+                    zona_id,
+                ),
+            )
+            cur.execute("DELETE FROM zona_vendedores WHERE zona_id = %s;", (zona_id,))
+            for seller in vendedores:
+                cur.execute(
+                    """
+                    INSERT INTO zona_vendedores (zona_id, vendedor_usuario)
+                    VALUES (%s, %s)
+                    ON CONFLICT DO NOTHING;
+                    """,
+                    (zona_id, seller),
+                )
+        conn.commit()
+        return True
+    except Exception as e:
+        print(f"[DB ERROR] update_zone_with_sellers: {e}")
+        conn.rollback()
+        return False
+    finally:
+        conn.close()
+
+    

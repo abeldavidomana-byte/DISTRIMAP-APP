@@ -23,7 +23,7 @@ class deliveriesView:
         self.orders_data = []
         self.filter_current = "Pending"
         self.search_query = ""
-        
+        self._busy_actions = set()
 
     def load_deliveries(self):
         """Carga las entregas usando la sesión extraída correctamente."""
@@ -37,28 +37,27 @@ class deliveriesView:
 
         self.btn_pending = ft.ElevatedButton(
             text="Pendientes",
-            style=ft.ButtonStyle(color="#ffffff", bgcolor="#47A5F3"),
+            style=ft.ButtonStyle(color="#1A1D1A", bgcolor="#E09F00"),
             on_click=lambda e: self.change_filter("Pending")
         )
 
         self.btn_received = ft.ElevatedButton(
             text="Recibidos",
-            style=ft.ButtonStyle(color="#b3b3b3", bgcolor="#2c2c2c"),
+            style=ft.ButtonStyle(color="#1A1D1A", bgcolor="#ffffff"),
             on_click=lambda e: self.change_filter("Received")
         )
 
         self.search_field = ft.TextField(
-            hint_text="Buscar cliente o pedido...",
-            hint_style=ft.TextStyle(color="#F5F3EE"),
+            color="#1A1D1A",
             prefix_icon=ft.icons.SEARCH_ROUNDED,
-            border_color="#47A5F3",
-            bgcolor="#2c2c2c",
+            border_color="#1A1D1A",
+            border_width=3,
+            bgcolor="#ffffff",
             text_size=13,
             height=40,
             width=220,
-            on_change=self.on_search_change
+            on_change=self.on_search_change,
         )
-
     
 
         self.load_deliveries()
@@ -72,11 +71,11 @@ class deliveriesView:
                 controls=[
                     ft.Row(
                         controls=[
-                            ft.Text("GESTIÓN DE ENTREGAS", color="#ffffff", size=32, weight=ft.FontWeight.BOLD),
+                            ft.Text("GESTIÓN DE ENTREGAS", color="#1D1A1D", size=28, weight=ft.FontWeight.BOLD),
                             ft.Row(
                                 controls=[
                                 self.search_field,
-                                ft.Text("Filtros:", color="#b3b3b3", size=13),
+                                ft.Text("Filtros:", color="#1D1A1D", size=13),
                                 self.btn_pending,
                                 self.btn_received,
                             ],
@@ -86,7 +85,7 @@ class deliveriesView:
                         ],
                         alignment=ft.MainAxisAlignment.SPACE_BETWEEN,
                     ),
-                    ft.Divider(color="#3d3d3d", height=25),
+                    ft.Divider(color="#1D1A1D", height=25),
                     ft.Container(
                         content=self.list_deliveries,
                         expand=True,
@@ -106,12 +105,12 @@ class deliveriesView:
         self.filter_current = new_filter
         
         if new_filter == "Pending":
-            self.btn_pending.style = ft.ButtonStyle(color="#ffffff", bgcolor="#47A5F3")
-            self.btn_received.style = ft.ButtonStyle(color="#b3b3b3", bgcolor="#2c2c2c")
+            self.btn_pending.style = ft.ButtonStyle(color="#1A1D1a", bgcolor="#E09F00")
+            self.btn_received.style = ft.ButtonStyle(color="#555555", bgcolor="#ffffff")
         else:
             
-            self.btn_received.style = ft.ButtonStyle(color="#ffffff", bgcolor="#47A5F3")  
-            self.btn_pending.style = ft.ButtonStyle(color="#b3b3b3", bgcolor="#2c2c2c")
+            self.btn_received.style = ft.ButtonStyle(color="#1A1D1a", bgcolor="#E09F00")  
+            self.btn_pending.style = ft.ButtonStyle(color="#555555", bgcolor="#ffffff")
             
         self.btn_pending.update()
         self.btn_received.update()
@@ -119,16 +118,30 @@ class deliveriesView:
 
    
     def toggle_status(self, e, current_order):
-        """Cambia el estado del pedido en la BD y recarga las tarjetas."""
-        nuevo_estado = "Entregado" if e.control.value else "Pendiente"
+        order_code = current_order.get("codigo_pedido")
+        key = f"{order_code}:status"
+        if not self._try_acquire_action(key):
+            e.control.value = False
+            e.control.update()
+            return
 
-        if update_order_status(current_order["codigo_pedido"], nuevo_estado):
-            self.load_deliveries()
-            self.refresh_cards()
-            try:
-                self.ui.page.update()
-            except Exception:
-                pass
+        e.control.disabled = True
+        e.control.update()
+        try:
+            nuevo_estado = "Entregado" if e.control.value else "Pendiente"
+            if update_order_status(order_code, nuevo_estado):
+                self.load_deliveries()
+                self.refresh_cards()
+                try:
+                    self.ui.page.update()
+                except Exception:
+                    pass
+            else:
+                e.control.value = False
+                e.control.disabled = False
+                e.control.update()
+        finally:
+            self._release_action(key)
 
     def open_google_maps(self, e, lat, lng, direccion):
         if lat and lng and str(lat).strip() not in ["", "None"]:
@@ -195,8 +208,8 @@ class deliveriesView:
                 if busqueda not in cod and busqueda not in cli and busqueda not in dir_fis and busqueda not in dir_fisc:
                     continue
 
-            bg_color = "#DDE3EA"
-            badge_bg = "#C8E6C9" if is_received else "#BCE0FD"
+            bg_color = "#ffffff"
+            badge_bg = "#ffffff" if is_received else "#ffffff"
 
 
             fecha_val = item.get("fecha")
@@ -235,12 +248,12 @@ class deliveriesView:
 
                 btn_delivery = ft.OutlinedButton(
                     content=ft.Row([
-                        ft.Icon(ft.icons.TWO_WHEELER, size=16, color="#1E88E5"),
-                        ft.Text(f"Delivery: {repartidor_actual}", size=12, color=ft.colors.BLACK87, weight=ft.FontWeight.W_500)
+                        ft.Icon(ft.icons.TWO_WHEELER, size=16, color="#5A7434"),
+                        ft.Text(f"Delivery: {repartidor_actual}", size=12, color="#1D1A1D", weight=ft.FontWeight.W_500)
                     ], spacing=6),
                     style=ft.ButtonStyle(
                         shape=ft.RoundedRectangleBorder(radius=6),
-                        side=ft.BorderSide(1, "#1E88E5"),
+                        side=ft.BorderSide(3, "#1D1A1D"),
                         padding=ft.padding.symmetric(horizontal=10, vertical=6)
                     ),
                     tooltip="Clic para asignar cuenta de delivery y zona",
@@ -251,53 +264,54 @@ class deliveriesView:
 
                 btn_delivery = ft.Container(
                     content=ft.Row([
-                        ft.Icon(ft.icons.CHECK_CIRCLE, size=16, color="#2E7D32"),
-                        ft.Text(f"Asignado: {repartidor_actual}", size=12, color="#1B5E20", weight=ft.FontWeight.BOLD)
+                        ft.Icon(ft.icons.CHECK_CIRCLE, size=16, color="#5A7434"),
+                        ft.Text(f"Asignado: {repartidor_actual}", size=12, color="#5A7434", weight=ft.FontWeight.BOLD)
                     ], spacing=6),
                     padding=ft.padding.symmetric(horizontal=10, vertical=6),
                     border_radius=6,
-                    bgcolor="#E8F5E9",
-                    border=ft.border.all(1, "#81C784")
+                    bgcolor="#1D1A1D",
+                    border=ft.border.all(3, "#1D1A1D")
                 )
 
             card = ft.Container(
                 bgcolor=bg_color,
-                border_radius=8,
+                border_radius=10,
+                border=ft.border.all(3, "#1D1A1D"),
                 padding=15,
                 content=ft.Column([
 
                     ft.Row([
                         ft.Row([
-                            ft.Text(f"Pedido #{codigo_pedido}", weight=ft.FontWeight.BOLD, color=ft.colors.BLACK87),
-                            ft.Text(f"| Total: ${total_pedido:.2f}" if isinstance(total_pedido, (int, float)) else f"| Total: ${total_pedido}", weight=ft.FontWeight.BOLD, color="#1B5E20", size=13)
+                            ft.Text(f"Pedido #{codigo_pedido}", weight=ft.FontWeight.BOLD, color="#1D1A1D"),
+                            ft.Text(f"| Total: ${total_pedido:.2f}" if isinstance(total_pedido, (int, float)) else f"| Total: ${total_pedido}", weight=ft.FontWeight.BOLD, color="#E09F00", size=13)
                         ]),
                         ft.Container(
-                            content=ft.Text(badge_text, color="#1A5276", size=12, weight=ft.FontWeight.BOLD),
+                            content=ft.Text(badge_text, color="#5A7434", size=12, weight=ft.FontWeight.BOLD),
                             bgcolor=badge_bg,
                             padding=ft.padding.symmetric(horizontal=10, vertical=5),
                             border_radius=15
                         )
                     ], alignment=ft.MainAxisAlignment.SPACE_BETWEEN),
                     
-                    ft.Divider(color=ft.colors.BLACK12),
+                    ft.Divider(color="#1D1A1D"),
                     
                     ft.Row([
                         ft.Column([
                             ft.Row([
-                                ft.Icon(ft.icons.PERSON, size=16, color=ft.colors.BLACK54), 
+                                ft.Icon(ft.icons.PERSON, size=16, color="#E09F00"), 
                                 ft.Text(f"Cliente: {cliente}", color=ft.colors.BLACK87, size=13, max_lines=1, overflow=ft.TextOverflow.ELLIPSIS, tooltip=cliente)
                             ]),
                             ft.Row([
-                                ft.Icon(ft.icons.PHONE, size=16, color=ft.colors.BLACK54), 
+                                ft.Icon(ft.icons.PHONE, size=16, color="#E09F00"), 
                                 ft.Text(f"Tel: {telefono}", color=ft.colors.BLACK87, size=13)
                             ]),
                         ], expand=1),
 
                         ft.Row([
-                            ft.Icon(ft.icons.LOCATION_ON, size=16, color=ft.colors.BLACK54),
+                            ft.Icon(ft.icons.LOCATION_ON, size=16, color="#E09F00"),
                             ft.Column([
-                                ft.Text("Dirección:", color=ft.colors.BLACK87, size=13, weight=ft.FontWeight.BOLD),
-                                ft.Text(direccion_texto, color=ft.colors.BLACK87, size=12, max_lines=1, overflow=ft.TextOverflow.ELLIPSIS, tooltip=direccion_texto)
+                                ft.Text("Dirección:", color="#1D1A1D", size=13, weight=ft.FontWeight.BOLD),
+                                ft.Text(direccion_texto, color="#1D1A1D", size=12, max_lines=1, overflow=ft.TextOverflow.ELLIPSIS, tooltip=direccion_texto)
                             ], spacing=2, expand=True)
                         ], vertical_alignment=ft.CrossAxisAlignment.START, expand=1),
 
@@ -305,10 +319,10 @@ class deliveriesView:
                             expand=1,
                             content=ft.Column([
                                 ft.Row([
-                                    ft.Icon(ft.icons.INVENTORY_2, size=16, color=ft.colors.BLACK54),
-                                    ft.Text("Productos:", color=ft.colors.BLACK87, size=13, weight=ft.FontWeight.BOLD)
+                                    ft.Icon(ft.icons.INVENTORY_2, size=16, color="#E09F00"),
+                                    ft.Text("Productos:", color="#1D1A1D", size=13, weight=ft.FontWeight.BOLD)
                                 ]),
-                                ft.Text("(Clic para ver lista)", color=ft.colors.BLACK54, size=10, italic=True)
+                                ft.Text("(Clic para ver lista)", color="#1D1A1D", size=10, italic=True)
                             ], spacing=2),
                             padding=5,
                             border_radius=5,
@@ -317,7 +331,7 @@ class deliveriesView:
                         ),
                     ], spacing=30, vertical_alignment=ft.CrossAxisAlignment.START),
                     
-                    ft.Divider(color=ft.colors.BLACK12),
+                    ft.Divider(color="#1D1A1D"),
 
                     ft.Row([
                         btn_delivery,
@@ -325,7 +339,7 @@ class deliveriesView:
                             ft.ElevatedButton(
                                 text="Abrir en Google Maps" if not is_received else "Ver Ruta",
                                 icon=ft.icons.MAP,
-                                bgcolor="#4A78A0",
+                                bgcolor="#E09F00",
                                 color=ft.colors.WHITE,
                                 style=ft.ButtonStyle(shape=ft.RoundedRectangleBorder(radius=5)),
                                 on_click=lambda e, lat=item.get("latitud"), lng=item.get("longitud"), dir_f=raw_direccion: self.open_google_maps(e, lat, lng, dir_f)
@@ -333,29 +347,29 @@ class deliveriesView:
                             ft.ElevatedButton(
                                 text="Exportar",
                                 icon=ft.icons.PICTURE_AS_PDF_ROUNDED,
-                                bgcolor="#2E7D32",
+                                bgcolor="#5A7434",
                                 color=ft.colors.WHITE,
                                 style=ft.ButtonStyle(shape=ft.RoundedRectangleBorder(radius=5)),
                                 tooltip="Exportar / Imprimir comprobante de entrega",
-                                on_click=lambda e, order=item: self.export_delivery_invoice(order)
+                                on_click=lambda e, order=item: self.handle_export_click(e, order),
                             ),
                             ft.Checkbox(
                                 label="Marcar como Recibido",
                                 value=False,
                                 visible=not is_received,
                                 on_change=lambda e, order=item: self.toggle_status(e, order),
-                                fill_color=ft.colors.BLUE_700,
-                                label_style=ft.TextStyle(color=ft.colors.BLACK87)
+                                fill_color="#5A7434",
+                                label_style=ft.TextStyle(color="#1D1A1D")
                             ) if not is_received else (
                                 ft.ElevatedButton(
                                     text="Revertir Entrega",
                                     icon=ft.icons.SETTINGS_BACKUP_RESTORE_ROUNDED,
-                                    bgcolor="#FF9800",
+                                    bgcolor="#1D1A1D",
                                     color=ft.colors.WHITE,
                                     style=ft.ButtonStyle(shape=ft.RoundedRectangleBorder(radius=5)),
                                     tooltip="Devuelve la mercancía al inventario y pasa a pendiente",
                                     on_click=lambda e, code=codigo_pedido: self.confirm_revert_order(code)
-                                ) if current_user_role in ["admin", "owner"] else ft.Text("Entregado (Sellado)", color="#555555", size=12, italic=True)
+                                ) if current_user_role in ["admin", "owner"] else ft.Text("Entregado (Sellado)", color="#1D1A1D", size=12, italic=True)
                             )
                         ])
                     ], alignment=ft.MainAxisAlignment.SPACE_BETWEEN)
@@ -433,11 +447,11 @@ class deliveriesView:
             table_rows.append(
                 ft.DataRow(
                     cells=[
-                        ft.DataCell(ft.Text(nombre_prod, color="#ffffff", size=13, weight=ft.FontWeight.W_500)),
+                        ft.DataCell(ft.Text(nombre_prod, color="#1A1D1A", size=13, weight=ft.FontWeight.W_500)),
                         ft.DataCell(
                             ft.Container(
-                                content=ft.Text(texto_display, color="#ffffff", size=12, weight=ft.FontWeight.BOLD),
-                                bgcolor="#1E3A5F",
+                                content=ft.Text(texto_display, color="#1A1D1A", size=12, weight=ft.FontWeight.BOLD),
+                                bgcolor="#5A7434",
                                 padding=ft.padding.symmetric(horizontal=10, vertical=4),
                                 border_radius=5
                             )
@@ -449,13 +463,13 @@ class deliveriesView:
         tabla_productos = ft.DataTable(
             column_spacing=40,
             columns=[
-                ft.DataColumn(ft.Text("Producto", color="#47A5F3", weight=ft.FontWeight.BOLD)),
-                ft.DataColumn(ft.Text("Cantidad", color="#47A5F3", weight=ft.FontWeight.BOLD)),
+                ft.DataColumn(ft.Text("Producto", color="#5A7434", weight=ft.FontWeight.BOLD)),
+                ft.DataColumn(ft.Text("Cantidad", color="#5A7434", weight=ft.FontWeight.BOLD)),
             ],
             rows=table_rows if table_rows else [
                 ft.DataRow(cells=[
-                    ft.DataCell(ft.Text("Sin productos registrados", color="#b3b3b3")), 
-                    ft.DataCell(ft.Text("-", color="#b3b3b3"))
+                    ft.DataCell(ft.Text("Sin productos registrados", color="#1D1A1D")), 
+                    ft.DataCell(ft.Text("-", color="#1D1A1D"))
                 ])
             ],
             heading_row_height=38,
@@ -465,8 +479,8 @@ class deliveriesView:
         dialog = ft.AlertDialog(
             modal=True,
             title=ft.Row([
-                ft.Icon(ft.icons.INVENTORY_2_ROUNDED, color="#47A5F3"),
-                ft.Text(f"Inventario y Pedido #{order_code}", color="#ffffff", size=16, weight=ft.FontWeight.BOLD)
+                ft.Icon(ft.icons.INVENTORY_2_ROUNDED, color="#E09F00"),
+                ft.Text(f"Inventario y Pedido #{order_code}", color="#1D1A1D", size=16, weight=ft.FontWeight.BOLD)
             ]),
             content=ft.Container(
                 width=400,
@@ -484,39 +498,69 @@ class deliveriesView:
                 )
             ),
             actions=[
-                ft.ElevatedButton("Cerrar", bgcolor="#2196F3", color="#ffffff", on_click=lambda e: self.ui.page.close(dialog))
+                ft.ElevatedButton("Cerrar", bgcolor="#5A7434", color="#ffffff", on_click=lambda e: self.ui.page.close(dialog))
             ],
-            bgcolor="#2c2c2c"
+            bgcolor="#ffffff"
         )
         
         self.ui.page.open(dialog)
 
 
     def confirm_revert_order(self, order_code):
-        def execute_reversion(ev):
-            success, message = revert_delivered_order(order_code)
+        key = f"{order_code}:revert"
+        if not self._try_acquire_action(key):
+            return
+
+        def close_revert_dialog(ev=None):
+            self._release_action(key)
             if hasattr(self.ui, "page") and self.ui.page.dialog:
                 self.ui.page.dialog.open = False
                 self.ui.page.update()
-            
-            snack = ft.SnackBar(ft.Text(message, color="white"), bgcolor="#4CAF50" if success else "#F44336")
-            self.ui.page.overlay.append(snack)
-            snack.open = True
-            self.ui.page.update()
-            
-            if success:
-                self.load_deliveries()
-                self.refresh_cards()
+
+        def execute_reversion(ev):
+            ev.control.disabled = True
+            ev.control.update()
+            try:
+                success, message = revert_delivered_order(order_code)
+                if hasattr(self.ui, "page") and self.ui.page.dialog:
+                    self.ui.page.dialog.open = False
+                    self.ui.page.update()
+
+                snack = ft.SnackBar(
+                    ft.Text(message, color="white"),
+                    bgcolor="#4CAF50" if success else "#F44336",
+                )
+                self.ui.page.overlay.append(snack)
+                snack.open = True
+                self.ui.page.update()
+
+                if success:
+                    self.load_deliveries()
+                    self.refresh_cards()
+            finally:
+                self._release_action(key)
 
         dialog = ft.AlertDialog(
             modal=True,
-            title=ft.Text("¿Revertir Entrega?", color="white"),
-            content=ft.Text(f"Estás a punto de cambiar el pedido #{order_code} a Pendiente.\nEsta acción no modificará el inventario.", color="#b3b3b3"),  # Texto actualizado
+            title=ft.Text("¿Revertir Entrega?", color="#1D1A1D"),
+            content=ft.Text(
+                f"Estás a punto de cambiar el pedido #{order_code} a Pendiente.\nEsta acción no modificará el inventario.",
+                color="#1D1A1D",
+            ),
             actions=[
-                ft.TextButton("Cancelar", on_click=lambda ev: self.close_dialog(dialog)),
-                ft.ElevatedButton("Sí, Revertir", on_click=execute_reversion, bgcolor="#FF9800", color="white")
+                ft.TextButton(
+                    "Cancelar",
+                    on_click=close_revert_dialog,
+                    style=ft.ButtonStyle(color="#5A7434"),
+                ),
+                ft.ElevatedButton(
+                    "Sí, Revertir",
+                    on_click=execute_reversion,
+                    bgcolor="#E09F00",
+                    color="white",
+                ),
             ],
-            bgcolor="#2c2c2c"
+            bgcolor="#ffffff",
         )
         self.ui.page.dialog = dialog
         dialog.open = True
@@ -673,11 +717,11 @@ class deliveriesView:
                 total_bs_acumulado += row_total_bs
                 rows.append(
                     ft.DataRow(cells=[
-                        ft.DataCell(ft.Text(nombre, color="#ffffff", size=12)),
-                        ft.DataCell(ft.Text(cant_fmt, color="#81C784", weight=ft.FontWeight.BOLD, size=12)),
+                        ft.DataCell(ft.Text(nombre, color="#1D1A1D", size=12)),
+                        ft.DataCell(ft.Text(cant_fmt, color="#5A7434", weight=ft.FontWeight.BOLD, size=12)),
                         # Usa costo_base aquí
-                        ft.DataCell(ft.Text(f"${costo_base:.2f}", color="#ffffff", size=12)),
-                        ft.DataCell(ft.Text(f"${row_total:.2f}", color="#81C784", weight=ft.FontWeight.BOLD, size=12))
+                        ft.DataCell(ft.Text(f"${costo_base:.2f}", color="#1D1A1D", size=12)),
+                        ft.DataCell(ft.Text(f"${row_total:.2f}", color="#5A7434", weight=ft.FontWeight.BOLD, size=12))
                     ])
                 )
         else:
@@ -696,31 +740,31 @@ class deliveriesView:
 
                 rows.append(
                     ft.DataRow(cells=[
-                        ft.DataCell(ft.Text(nombre, color="#ffffff", size=12)),
-                        ft.DataCell(ft.Text(cant_fmt, color="#81C784", weight=ft.FontWeight.BOLD, size=12)),
+                        ft.DataCell(ft.Text(nombre, color="#1D1A1D", size=12)),
+                        ft.DataCell(ft.Text(cant_fmt, color="#5A7434", weight=ft.FontWeight.BOLD, size=12)),
                         # Usa costo_unitario aquí
-                        ft.DataCell(ft.Text(f"${costo_unitario:.2f}", color="#ffffff", size=12)),
-                        ft.DataCell(ft.Text(f"${row_total:.2f}", color="#81C784", weight=ft.FontWeight.BOLD, size=12))
+                        ft.DataCell(ft.Text(f"${costo_unitario:.2f}", color="#1D1A1D", size=12)),
+                        ft.DataCell(ft.Text(f"${row_total:.2f}", color="#5A7434", weight=ft.FontWeight.BOLD, size=12))
                     ])
                 )
 
         invoice_content = ft.Column([
             ft.Container(
                 content=ft.Column([
-                    ft.Text("COMPROBANTE DE DESPACHO", color="#47A5F3", weight=ft.FontWeight.BOLD, size=15),
-                    ft.Text(f"Pedido #{order_code}", color="#ffffff", weight=ft.FontWeight.BOLD, size=13),
-                    ft.Divider(color="#444444"),
-                    ft.Text(f"Negocio: {negocio}", color="#dddddd", size=12),
-                    ft.Text(f"Cliente: {cliente}", color="#dddddd", size=12),
-                    ft.Text(f"Vendedor: {vendedor}", color="#dddddd", size=12),
-                    ft.Text(f"Teléfono: {telefono}", color="#dddddd", size=12),
-                    ft.Text(f"Dirección: {direccion}", color="#dddddd", size=12),
+                    ft.Text("COMPROBANTE DE DESPACHO", color="#1D1A1D", weight=ft.FontWeight.BOLD, size=15),
+                    ft.Text(f"Pedido #{order_code}", color="#1D1A1D", weight=ft.FontWeight.BOLD, size=13),
+                    ft.Divider(color="#1D1A1D"),
+                    ft.Text(f"Negocio: {negocio}", color="#1D1A1D", size=12),
+                    ft.Text(f"Cliente: {cliente}", color="#1D1A1D", size=12),
+                    ft.Text(f"Vendedor: {vendedor}", color="#1D1A1D", size=12),
+                    ft.Text(f"Teléfono: {telefono}", color="#1D1A1D", size=12),
+                    ft.Text(f"Dirección: {direccion}", color="#1D1A1D", size=12),
                     ft.Row([
-                        ft.Text(f"Monto Total: ${total_pedido:.2f}", color="#81C784", weight=ft.FontWeight.BOLD, size=13),
-                        ft.Text(f" / {total_bs_acumulado:,.2f} Bs.", color="#E7C129", weight=ft.FontWeight.BOLD, size=13) if total_bs_acumulado > 0 else ft.Container()
+                        ft.Text(f"Monto Total: ${total_pedido:.2f}", color="#5A7434", weight=ft.FontWeight.BOLD, size=13),
+                        ft.Text(f" / {total_bs_acumulado:,.2f} Bs.", color="#E09F00", weight=ft.FontWeight.BOLD, size=13) if total_bs_acumulado > 0 else ft.Container()
                     ]),
                 ], spacing=3),
-                bgcolor="#1e1e1e",
+                bgcolor="#ffffff",
                 padding=12,
                 border_radius=6
             ),
@@ -731,14 +775,14 @@ class deliveriesView:
                     ft.DataTable(
                         column_spacing=40,
                         columns=[
-                            ft.DataColumn(ft.Text("Producto", color="#ffffff", weight=ft.FontWeight.BOLD)),
-                            ft.DataColumn(ft.Text("Cantidad", color="#ffffff", weight=ft.FontWeight.BOLD)),
-                            ft.DataColumn(ft.Text("Costo", color="#ffffff", weight=ft.FontWeight.BOLD)),
-                            ft.DataColumn(ft.Text("Total", color="#ffffff", weight=ft.FontWeight.BOLD)),
+                            ft.DataColumn(ft.Text("Producto", color="#1D1A1D", weight=ft.FontWeight.BOLD)),
+                            ft.DataColumn(ft.Text("Cantidad", color="#1D1A1D", weight=ft.FontWeight.BOLD)),
+                            ft.DataColumn(ft.Text("Costo", color="#1D1A1D", weight=ft.FontWeight.BOLD)),
+                            ft.DataColumn(ft.Text("Total", color="#1D1A1D", weight=ft.FontWeight.BOLD)),
                         ],
                         rows=rows if rows else [
                             ft.DataRow(cells=[
-                                ft.DataCell(ft.Text("Sin detalles", color="#888888")),
+                                ft.DataCell(ft.Text("Sin detalles", color="#1D1A1D")),
                                 ft.DataCell(ft.Text("-")),
                                 ft.DataCell(ft.Text("-")),
                                 ft.DataCell(ft.Text("-"))
@@ -755,8 +799,8 @@ class deliveriesView:
         dialog = ft.AlertDialog(
             modal=True,
             title=ft.Row([
-                ft.Icon(ft.icons.RECEIPT_LONG, color="#47A5F3"),
-                ft.Text(f"Exportar Factura #{order_code}", color="#ffffff", size=16, weight=ft.FontWeight.BOLD)
+                ft.Icon(ft.icons.RECEIPT_LONG, color="#E09F00"),
+                ft.Text(f"Exportar Factura #{order_code}", color="#1D1A1D", size=16, weight=ft.FontWeight.BOLD)
             ]),
             content=ft.Container(width=520, content=invoice_content),
             actions=[
@@ -764,12 +808,12 @@ class deliveriesView:
                 ft.ElevatedButton(
                     "Abrir / Imprimir PDF", 
                     icon=ft.icons.PICTURE_AS_PDF, 
-                    bgcolor="#2E7D32", 
+                    bgcolor="#5A7434", 
                     color="#ffffff",
                     on_click=lambda e: self.trigger_print_invoice(dialog, order)
                 )
             ],
-            bgcolor="#2c2c2c"
+            bgcolor="#ffffff"
         )
         self.ui.page.open(dialog)
 
@@ -939,8 +983,12 @@ class deliveriesView:
         """Abre el modal para asignar repartidor y zona al pedido."""
 
         order_code = order.get("codigo_pedido", "---")
-        all_users = get_users()
+        key = f"{order_code}:assign"
+        if not self._try_acquire_action(key):
+            return
 
+        all_users = get_users()
+        
 
         delivery_users = []
         for u in all_users:
@@ -951,7 +999,7 @@ class deliveriesView:
                     u_name = str(u.get("nombre_usuario") or u.get("nombre") or "")
                     delivery_users.append((u_id, u_name))
             elif isinstance(u, (tuple, list)):
-                
+
                 if len(u) > 2 and str(u[2]).strip().lower() in ["delivery", "repartidor"]:
                     delivery_users.append((str(u[0]), str(u[1])))
 
@@ -962,23 +1010,33 @@ class deliveriesView:
         delivery_dropdown = ft.Dropdown(
             label="Seleccionar Cuenta Delivery",
             hint_text="Elija el usuario repartidor",
+            hint_style=ft.TextStyle(color="#1D1A1D"),
             options=delivery_options,
             value=str(order.get("id_repartidor")) if order.get("id_repartidor") else None,
-            bgcolor="#1e1e1e",
-            color="white",
-            border_color="#47A5F3"
+            bgcolor="#ffffff",
+            color="#1D1A1D",
+            border_color="#1D1A1D",
+            border_radius=10,
+            border_width=3,
         )
 
         zone_field = ft.TextField(
             label="Zona de Entrega",
             hint_text="Ej: Barrio Santa Rosa / Zona Norte",
+            hint_style=ft.TextStyle(color="#1D1A1D"),
             value=order.get("zona_entrega", ""),
-            bgcolor="#1e1e1e",
-            color="white",
-            border_color="#47A5F3"
+            bgcolor="#ffffff",
+            color="#1D1A1D",
+            border_color="#1D1A1D",
+            border_radius=10,
+            border_width=3,
         )
 
         error_label = ft.Text("", color="#ef5350", size=12)
+
+        def close_assign_dialog(e=None):
+            self._release_action(key)
+            self.ui.page.close(dialog)
 
         def save_assignment(e):
             if not delivery_dropdown.value:
@@ -986,39 +1044,60 @@ class deliveriesView:
                 dialog.update()
                 return
 
-            delivery_id = delivery_dropdown.value
-            delivery_name = next((u_name for u_id, u_name in delivery_users if u_id == delivery_id), "")
-            zone_value = zone_field.value.strip() if zone_field.value else ""
+            btn_assign = e.control
+            btn_assign.disabled = True
+            btn_assign.update()
 
-            success, message = assign_delivery_to_order(order_code, delivery_id, delivery_name, zone_value)
+            try:
+                delivery_id = delivery_dropdown.value
+                delivery_name = next((u_name for u_id, u_name in delivery_users if u_id == delivery_id), "")
+                zone_value = zone_field.value.strip() if zone_field.value else ""
 
-            if success:
-                self.ui.page.close(dialog)
-                self.load_deliveries()
-                self.refresh_cards()
-            else:
-                error_label.value = message
-                dialog.update()
+                success, message = assign_delivery_to_order(order_code, delivery_id, delivery_name, zone_value)
+
+                if success:
+                    self._release_action(key)
+                    self.ui.page.close(dialog)
+                    self.load_deliveries()
+                    self.refresh_cards()
+                else:
+                    error_label.value = message
+                    btn_assign.disabled = False
+                    btn_assign.update()
+                    dialog.update()
+            except Exception:
+                btn_assign.disabled = False
+                btn_assign.update()
+                raise
 
         dialog = ft.AlertDialog(
-            bgcolor="#2c2c2c",
+            bgcolor="#ffffff",
             title=ft.Row([
-                ft.Icon(ft.icons.ASSIGNMENT_IND, color="#47A5F3"),
-                ft.Text(f"Asignar Entrega - Pedido #{order_code}", color="white", size=16, weight="bold")
+                ft.Icon(ft.icons.ASSIGNMENT_IND, color="#E09F00"),
+                ft.Text(
+                    f"Asignar Entrega - Pedido #{order_code}",
+                    color="#1D1A1D",
+                    size=16,
+                    weight="bold",
+                ),
             ]),
             content=ft.Container(
                 width=400,
                 content=ft.Column([
-                    ft.Text("Seleccione la cuenta del repartidor y la zona asignada:", color="#b3b3b3", size=12),
+                    ft.Text("Seleccione la cuenta del repartidor y la zona asignada:", color="#1D1A1D", size=12),
                     delivery_dropdown,
                     zone_field,
-                    error_label
-                ], spacing=12, tight=True)
+                    error_label,
+                ], spacing=12, tight=True),
             ),
             actions=[
-                ft.TextButton("Cancelar", on_click=lambda e: self.ui.page.close(dialog)),
-                ft.ElevatedButton("Asignar", on_click=save_assignment, bgcolor="#4CAF50", color="white")
-            ]
+                ft.TextButton(
+                    "Cancelar",
+                    on_click=close_assign_dialog,
+                    style=ft.ButtonStyle(color="#5A7434"),
+                ),
+                ft.ElevatedButton("Asignar", on_click=save_assignment, bgcolor="#5A7434", color="white"),
+            ],
         )
 
         self.ui.page.open(dialog)
@@ -1079,3 +1158,31 @@ class deliveriesView:
 
             if os.path.exists(font_path):
                 pdf.add_font("DejaVu", style=style, fname=font_path)
+
+    def _try_acquire_action(self, action_key: str) -> bool:
+        if action_key in self._busy_actions:
+            return False
+        self._busy_actions.add(action_key)
+        return True
+
+    def _release_action(self, action_key: str):
+        self._busy_actions.discard(action_key)
+
+    def handle_export_click(self, e, order):
+        order_code = order.get("codigo_pedido", "N/A")
+        key = f"{order_code}:export"
+        if not self._try_acquire_action(key):
+            return
+
+        btn = e.control
+        btn.disabled = True
+        btn.update()
+        try:
+            self.export_delivery_invoice(order)
+        finally:
+            self._release_action(key)
+            try:
+                btn.disabled = False
+                btn.update()
+            except Exception:
+                pass
