@@ -11,6 +11,7 @@ from Backend.dlb_manager import (
     create_zone_with_sellers,
     update_zone_points,
     update_zone_with_sellers,
+    delete_zone
 )
 
 
@@ -152,6 +153,7 @@ class ZonesView:
             expand=True,
         )
 
+        self.txt_point_coords.on_submit = self._add_zone_point
         self.points_list_col = ft.Column(spacing=4)
         self._refresh_points_ui()
 
@@ -380,9 +382,21 @@ class ZonesView:
         self._sync_next_point_label()
         self._refresh_points_ui()
 
+        for cb in getattr(self, "_seller_checkboxes", {}).values():
+            cb.value = False
+
         if hasattr(self, "txt_seller_search"):
             self.txt_seller_search.value = ""
         self.set_sellers(self.available_sellers, selected=[])
+
+        for ctrl in (
+            getattr(self, "_sellers_grid", None),
+            getattr(self, "selected_chips_row", None),
+            getattr(self, "lbl_selected_sellers", None),
+            getattr(self, "points_list_col", None),
+        ):
+            if ctrl is not None and getattr(ctrl, "page", None) is not None:
+                ctrl.update()
 
     def _cancel_edit_mode(self, e=None):
         self._reset_form_state()
@@ -1040,8 +1054,16 @@ class ZonesView:
                                                 tooltip="Ver zona en mapa" if has_map else "Sin coordenadas",
                                                 on_click=lambda ev, zone=z: self._view_zone_on_map(zone),
                                             ),
+                                            ft.IconButton(
+                                                icon=ft.icons.DELETE_OUTLINE_ROUNDED,
+                                                icon_color="#C62828",
+                                                tooltip="Eliminar zona",
+                                                on_click=lambda ev, zone=z: self._delete_zone(
+                                                    zone, on_deleted=render_filtered_zones
+                                                ),
+                                            ),
                                         ],
-                                    ),
+                                    )
                                 ],
                             ),
                         )
@@ -1116,7 +1138,7 @@ class ZonesView:
         top_title = ft.Text(
             "GESTIÓN DE ZONAS Y RUTAS",
             color="#1D1A1D",
-            size=28,
+            size=22,
             weight=ft.FontWeight.BOLD,
             text_align=ft.TextAlign.CENTER,
         )
@@ -1125,9 +1147,9 @@ class ZonesView:
             bgcolor="#ffffff",
             border=ft.border.all(3, "#1D1D1D"),
             border_radius=10,
-            padding=18,
+            padding=14,
             content=ft.Column(
-                spacing=12,
+                spacing=9,
                 controls=[
                     ft.Row(
                         alignment=ft.MainAxisAlignment.SPACE_BETWEEN,
@@ -1182,7 +1204,7 @@ class ZonesView:
                         bgcolor="#F4F6F5",
                         border=ft.border.all(1.5, "#1D1D1D"),
                         border_radius=10,
-                        padding=10,
+                        padding=8,
                         content=self.points_list_col,
                     ),
                     ft.Row(
@@ -1199,8 +1221,8 @@ class ZonesView:
                         bgcolor="#F4F6F5",
                         border=ft.border.all(1.5, "#1D1D1D"),
                         border_radius=10,
-                        padding=10,
-                        height=200,
+                        padding=8,
+                        height=135,
                         content=ft.Column(scroll=ft.ScrollMode.AUTO, controls=[self._sellers_grid]),
                     ),
                     self.lbl_status,
@@ -1225,17 +1247,17 @@ class ZonesView:
         return ft.Container(
             expand=True,
             alignment=ft.alignment.top_center,
-            padding=ft.padding.only(top=18, left=20, right=20, bottom=32),
+            padding=ft.padding.only(top=12, left=20, right=20, bottom=20),
             content=ft.Container(
                 width=880,
                 content=ft.Column(
-                    spacing=16,
+                    spacing=12,
                     horizontal_alignment=ft.CrossAxisAlignment.STRETCH,
                     controls=[top_title, card_panel],
                 ),
             ),
         )
-
+    
     def _open_seller_zones_modal(self, username: str):
         try:
             zones = get_zones_for_seller(username)
@@ -1361,3 +1383,35 @@ class ZonesView:
             self.saved_zones = get_all_zones_with_sellers()
         except Exception as e:
             print(f"[ZONES DB] No se pudo sincronizar con Neon: {e}")
+
+    def _delete_zone(self, zone_data: dict, on_deleted=None):
+        zona_id = zone_data.get("id")
+        nombre = zone_data.get("nombre") or "Zona"
+        if zona_id is None:
+            self._notify("No se pudo identificar la zona a eliminar.", "#C62828")
+            return
+
+        delete_fn = globals().get("delete_zone")
+        ok = False
+        if callable(delete_fn):
+            try:
+                ok = bool(delete_fn(zona_id))
+            except Exception as err:
+                print(f"[ZONES DB] Error al eliminar zona {zona_id}: {err}")
+                ok = False
+        else:
+            self._notify("Falta implementar delete_zone en Backend.dlb_manager.", "#C62828")
+            return
+
+        if not ok:
+            self._notify(f"No se pudo eliminar '{nombre}' en Neon.", "#C62828")
+            return
+
+        if self.editing_zone_id == zona_id:
+            self._reset_form_state()
+
+        self.saved_zones = [z for z in self.saved_zones if z.get("id") != zona_id]
+        self._last_db_sync = 0.0
+        self._notify(f"Zona '{nombre}' eliminada.", "#5A7434")
+        if callable(on_deleted):
+            on_deleted()

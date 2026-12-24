@@ -3,6 +3,7 @@ import sys
 import json
 import hashlib
 import hmac
+import time
 from dotenv import load_dotenv
 import psycopg2
 from psycopg2.extras import execute_values
@@ -26,9 +27,14 @@ if not NEON_DATABASE_URL:
 
 def get_db_connection():
     try:
-        conn = psycopg2.connect(NEON_DATABASE_URL)
-        return conn
-
+        return psycopg2.connect(
+            NEON_DATABASE_URL,
+            connect_timeout=5,
+            keepalives=1,
+            keepalives_idle=30,
+            keepalives_interval=10,
+            keepalives_count=3,
+        )
     except Exception as e:
         print(f"[DB ERROR] Error al conectar con Neon: {e}")
         return None
@@ -970,7 +976,7 @@ def get_effective_price(product_dict):
     return costo_regular
 
 # Funciones Adicionales 
-
+    
 def insert_product(codigo, descripcion, cantidad, costo, precio_bs="0.0", precio_oferta="0.0", unidades_por_paquete=1):
     """Inserta un nuevo producto o suma la cantidad si el código ya existe."""
     conn = None
@@ -1087,6 +1093,27 @@ def update_user_role(user_id, nuevo_rol):
     finally:
         conn.close()
 
+def update_user_password(user_id, nueva_password):
+    """Actualiza la contraseña de un usuario en la BD usando hash seguro."""
+    conn = get_db_connection()
+    if not conn:
+        return False
+    try:
+        hashed_pass = _hash_password(nueva_password)
+        with conn.cursor() as cursor:
+            cursor.execute(
+                "UPDATE usuarios SET password = %s WHERE id = %s;",
+                (hashed_pass, user_id),
+            )
+            conn.commit()
+            return True
+    except Exception as e:
+        print(f"[DB ERROR] Error al actualizar contraseña de usuario: {e}")
+        conn.rollback()
+        return False
+    finally:
+        conn.close()
+
 def register_user(nombre_usuario, password, rol, cedula, telefono, direccion, foto_url):
     """Registra un nuevo usuario en la base de datos con contraseña hasheada."""
     conn = get_db_connection()
@@ -1100,6 +1127,7 @@ def register_user(nombre_usuario, password, rol, cedula, telefono, direccion, fo
                 (nombre_usuario, hashed_pass, rol, cedula, telefono, direccion, foto_url)
             )
             conn.commit()
+            _cache_invalidate("sellers_")
             return True, "Usuario registrado con éxito."
     except Exception as e:
         print(f"[DB ERROR] Error al registrar usuario: {e}")
@@ -1118,6 +1146,7 @@ def delete_user(user_id):
         with conn.cursor() as cursor:
             cursor.execute("DELETE FROM usuarios WHERE id = %s;", (user_id,))
             conn.commit()
+            _cache_invalidate("sellers_")
             return True
     except Exception as e:
         print(f"[DB ERROR] Error al eliminar usuario: {e}")
@@ -1126,19 +1155,20 @@ def delete_user(user_id):
     finally:
         conn.close()
 
-def update_user_password(user_id, nueva_password):
-    """Actualiza la contraseña de un usuario en la BD usando hash seguro."""
+def update_user_role(user_id, nuevo_rol):
+    """Actualiza el rol de un usuario específico en la base de datos."""
     conn = get_db_connection()
     if not conn:
         return False
     try:
-        hashed_pass = _hash_password(nueva_password)
+
         with conn.cursor() as cursor:
-            cursor.execute("UPDATE usuarios SET password = %s WHERE id = %s;", (hashed_pass, user_id))
+            cursor.execute("UPDATE usuarios SET rol = %s WHERE id = %s;", (nuevo_rol, user_id))
             conn.commit()
+            _cache_invalidate("sellers_")
             return True
     except Exception as e:
-        print(f"[DB ERROR] Error al actualizar contraseña de usuario: {e}")
+        print(f"[DB ERROR] Error al actualizar rol de usuario: {e}")
         conn.rollback()
         return False
     finally:
@@ -1150,19 +1180,20 @@ def update_user_password(user_id, nueva_password):
    
 
 def is_system_locked():
-    """Verifica si el sistema se encuentra bloqueado en la base de datos Neon."""
+    cached = _cache_get("sys_lock")
+    if cached is not None:
+        return cached
     conn = get_db_connection()
     if not conn:
-        print("[DEBUG LOCK] get_db_connection() devolvió None")
+
         return False
     try:
         with conn.cursor() as cursor:
             cursor.execute("SELECT sistema_bloqueado FROM configuracion_sistema WHERE id = 1;")
             resultado = cursor.fetchone()
-            print(f"[DEBUG LOCK] SELECT configuracion_sistema id=1 -> {resultado}")
-            if resultado:
-                return bool(resultado[0])
-            return False
+            locked = bool(resultado[0]) if resultado else False
+            _cache_set("sys_lock", locked, ttl=3.0)
+            return locked
     except Exception as e:
         print(f"[DB ERROR] Error al consultar el bloqueo del sistema: {e}")
         return False
@@ -1183,6 +1214,7 @@ def lock_system_db(status=True):
                 (status,)
             )
             conn.commit()
+            _cache_invalidate("sys_lock")
             print(f"[DEBUG LOCK] lock_system_db({status}) -> commit OK en id=1")
             return True
     except Exception as e:
@@ -1195,17 +1227,21 @@ def lock_system_db(status=True):
 
 def get_tasa_bcv_db():
     """Obtiene la tasa de cambio guardada en la base de datos."""
+    cached = _cache_get("tasa_bcv")
+    if cached is not None:
+        return cached
     conn = get_db_connection()
     if not conn:
         return None
     try:
         with conn.cursor() as cursor:
-            # Consultamos la fila con id = 1 en configuracion_sistema
+
             cursor.execute("SELECT tasa_cambio FROM configuracion_sistema WHERE id = 1;")
             resultado = cursor.fetchone()
-            if resultado and resultado[0]:
-                return float(resultado[0])
-            return None
+            tasa = float(resultado[0]) if (resultado and resultado[0]) else None
+            if tasa is not None:
+                _cache_set("tasa_bcv", tasa, ttl=30.0)
+            return tasa
     except Exception as e:
         print(f"[DB ERROR] Error al consultar la tasa de cambio: {e}")
         return None
@@ -1224,6 +1260,7 @@ def update_tasa_bcv_db(tasa):
                 (tasa,)
             )
             conn.commit()
+            _cache_invalidate("tasa_bcv")
             return True
     except Exception as e:
         print(f"[DB ERROR] Error al actualizar la tasa de cambio: {e}")
@@ -1418,6 +1455,9 @@ def ensure_zones_tables():
 
 
 def get_sellers_usernames() -> list[str]:
+    cached = _cache_get("sellers_usernames")
+    if cached is not None:
+        return list(cached)
     conn = get_db_connection()
     if not conn:
         return []
@@ -1429,7 +1469,9 @@ def get_sellers_usernames() -> list[str]:
                 WHERE LOWER(TRIM(rol)) = 'vendedor'
                 ORDER BY nombre_usuario ASC;
             """)
-            return [row[0] for row in cur.fetchall() if row and row[0]]
+            sellers = [row[0] for row in cur.fetchall() if row and row[0]]
+            _cache_set("sellers_usernames", sellers, ttl=15.0)
+            return list(sellers)
     except Exception as e:
         print(f"[DB ERROR] get_sellers_usernames: {e}")
         return []
@@ -1455,6 +1497,9 @@ def _map_zone_rows(rows) -> list[dict]:
 
 
 def get_all_zones_with_sellers() -> list[dict]:
+    cached = _cache_get("zones_all")
+    if cached is not None:
+        return list(cached)
     conn = get_db_connection()
     if not conn:
         return []
@@ -1479,7 +1524,9 @@ def get_all_zones_with_sellers() -> list[dict]:
                 GROUP BY z.id
                 ORDER BY z.estado ASC, z.nombre ASC;
             """)
-            return _map_zone_rows(cur.fetchall())
+            zones = _map_zone_rows(cur.fetchall())
+            _cache_set("zones_all", zones, ttl=10.0)
+            return list(zones)
     except Exception as e:
         print(f"[DB ERROR] get_all_zones_with_sellers: {e}")
         return []
@@ -1491,6 +1538,10 @@ def get_zones_for_seller(username: str) -> list[dict]:
     clean_user = (username or "").strip()
     if not clean_user:
         return []
+    cache_key = f"zones_seller:{clean_user.lower()}"
+    cached = _cache_get(cache_key)
+    if cached is not None:
+        return list(cached)
     conn = get_db_connection()
     if not conn:
         return []
@@ -1518,7 +1569,9 @@ def get_zones_for_seller(username: str) -> list[dict]:
                 GROUP BY z.id
                 ORDER BY z.estado ASC, z.nombre ASC;
             """, (clean_user,))
-            return _map_zone_rows(cur.fetchall())
+            zones = _map_zone_rows(cur.fetchall())
+            _cache_set(cache_key, zones, ttl=10.0)
+            return list(zones)
     except Exception as e:
         print(f"[DB ERROR] get_zones_for_seller: {e}")
         return []
@@ -1558,6 +1611,7 @@ def create_zone_with_sellers(zone_data: dict) -> int | None:
                 """, (zona_id, seller))
 
         conn.commit()
+        _cache_invalidate("zones_")
         return zona_id
     except Exception as e:
         print(f"[DB ERROR] create_zone_with_sellers: {e}")
@@ -1590,6 +1644,7 @@ def update_zone_points(zona_id: int, puntos: list[dict]) -> bool:
                 (json.dumps(clean_points, ensure_ascii=False), zona_id),
             )
         conn.commit()
+        _cache_invalidate("zones_")
         return True
     except Exception as e:
         print(f"[DB ERROR] update_zone_points: {e}")
@@ -1659,6 +1714,7 @@ def update_zone_with_sellers(zona_id: int, zone_data: dict) -> bool:
                     (zona_id, seller),
                 )
         conn.commit()
+        _cache_invalidate("zones_")
         return True
     except Exception as e:
         print(f"[DB ERROR] update_zone_with_sellers: {e}")
@@ -1667,4 +1723,43 @@ def update_zone_with_sellers(zona_id: int, zone_data: dict) -> bool:
     finally:
         conn.close()
 
-    
+def delete_zone(zona_id: int) -> bool:
+    conn = get_db_connection()
+    if not conn:
+        return False
+    try:
+        with conn.cursor() as cur:
+            cur.execute("DELETE FROM zonas WHERE id = %s;", (zona_id,))
+            deleted = cur.rowcount > 0
+        conn.commit()
+        if deleted:
+            _cache_invalidate("zones_")
+        return deleted
+    except Exception as e:
+        print(f"[DB ERROR] delete_zone: {e}")
+        conn.rollback()
+        return False
+    finally:
+        conn.close()
+
+
+# funcion de Velocidad Cache
+
+
+_CACHE = {}
+
+def _cache_get(key):
+    entry = _CACHE.get(key)
+    if entry and entry[0] > time.monotonic():
+        return entry[1]
+    return None
+
+def _cache_set(key, value, ttl=10.0):
+    _CACHE[key] = (time.monotonic() + ttl, value)
+
+def _cache_invalidate(*prefixes):
+    if not prefixes:
+        _CACHE.clear()
+        return
+    for k in [k for k in _CACHE if any(k.startswith(p) for p in prefixes)]:
+        _CACHE.pop(k, None)

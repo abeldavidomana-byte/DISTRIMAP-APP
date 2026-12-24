@@ -1,6 +1,8 @@
 import flet as ft
 import sys
 import os
+import time
+
 
 ruta_actual = os.path.dirname(os.path.abspath(__file__))
 ruta_principal = os.path.dirname(ruta_actual)
@@ -45,6 +47,9 @@ class UI:
             "home": self.ui_home.get_content()
         }
         self.current_view_key = "home"
+        self._nav_busy = False
+        self._last_nav_ts = 0.0
+        self._sidebar_buttons = []
 
         self._create_components()
         self.page.window.center()
@@ -282,36 +287,58 @@ class UI:
         return content
     
     def change_view(self, view_key: str):
-        target_view = self._get_or_create_view(view_key)
-        if target_view is None:
+        if not self._can_navigate():
             return
 
-        if self.current_view_key == "record" and hasattr(self, "ui_record") and hasattr(self.ui_record, "clean_view"):
-            self.ui_record.clean_view()
+        self._set_sidebar_locked(True)
+        try:
+            target_view = self._get_or_create_view(view_key)
+            if target_view is None:
+                return
 
-        for key, view_control in self.views_cache.items():
-            if view_control:
-                view_control.visible = (key == view_key)
+            if (
+                self.current_view_key == "record"
+                and hasattr(self, "ui_record")
+                and hasattr(self.ui_record, "clean_view")
+            ):
+                self.ui_record.clean_view()
 
-        self.current_view_key = view_key
+            for key, view_control in self.views_cache.items():
+                if view_control:
+                    view_control.visible = (key == view_key)
 
-        if view_key == "record" and hasattr(self, "ui_record") and hasattr(self.ui_record, "clean_view"):
-            self.ui_record.clean_view()
-        elif view_key == "customers" and hasattr(self, "ui_customers"):
-            if hasattr(self.ui_customers, "clean_view"):
-                self.ui_customers.clean_view()
-            if hasattr(self.ui_customers, "reload_data"):
-                self.ui_customers.reload_data()
-        elif view_key == "inventory" and hasattr(self, "ui_inventory") and hasattr(self.ui_inventory, "reload_data"):
-            self.ui_inventory.reload_data()
+            self.current_view_key = view_key
 
-        elif view_key == "security" and hasattr(self, "ui_security") and hasattr(self.ui_security, "sync_status"):
-            self.ui_security.sync_status(update_control=True)
+            if (
+                view_key == "record"
+                and hasattr(self, "ui_record")
+                and hasattr(self.ui_record, "clean_view")
+            ):
+                self.ui_record.clean_view()
+            elif view_key == "customers" and hasattr(self, "ui_customers"):
+                if hasattr(self.ui_customers, "clean_view"):
+                    self.ui_customers.clean_view()
+                if hasattr(self.ui_customers, "reload_data"):
+                    self.ui_customers.reload_data()
+            elif (
+                view_key == "inventory"
+                and hasattr(self, "ui_inventory")
+                and hasattr(self.ui_inventory, "reload_data")
+            ):
+                self.ui_inventory.reload_data()
+            elif (
+                view_key == "security"
+                and hasattr(self, "ui_security")
+                and hasattr(self.ui_security, "sync_status")
+            ):
+                self.ui_security.sync_status(update_control=True)
 
-        if self.app_body.page is not None:
-            self.app_body.update()
-        else:
-            self.page.update()
+            if self.app_body.page is not None:
+                self.app_body.update()
+            else:
+                self.page.update()
+        finally:
+            self._set_sidebar_locked(False)
                 
 
     def show_home(self, e=None):
@@ -320,10 +347,10 @@ class UI:
             self.ui_home.reload_data()
 
     def open_inventory(self, e):
-        # Cambia la vista al instante en 0ms
+
         self.change_view("inventory")
-      
-        self.ui_inventory.reload_data()
+        if hasattr(self, "ui_inventory") and self.ui_inventory:
+            self.ui_inventory.reload_data()
 
 
     def create_card(self, title: str, icon: ft.icons, items: list):
@@ -383,7 +410,7 @@ class UI:
             animate=ft.animation.Animation(180, ft.AnimationCurve.EASE_OUT),
         )
 
-        return ft.Container(
+        btn = ft.Container(
             content=ft.Column(
                 controls=[
                     ft.Row(
@@ -405,14 +432,19 @@ class UI:
             on_click=funcion_click,
             animate=ft.animation.Animation(180, ft.AnimationCurve.EASE_OUT),
         )
+        self._sidebar_buttons.append(btn)
+        return btn
 
     def efecto_hover_boton(self, e):
+        if getattr(e.control, "disabled", False):
+            return
         is_hovered = e.data == "true"
         underline = e.control.data
         if underline:
             underline.bgcolor = "#F1BD1A" if is_hovered else None
         e.control.bgcolor = "#F4F6F5" if is_hovered else None
-        e.control.update() 
+        if getattr(e.control, "page", None) is not None:
+            e.control.update()
 
     def close_section(self, e):
         from login import LoginView, SESSION_FILE, show_locked_screen
@@ -439,7 +471,7 @@ class UI:
                 show_locked_screen(self.page)
                 return
 
-            self.page.bgcolor = "#659980"
+            self.page.bgcolor = "#DFE3E1"
             self.page.vertical_alignment = ft.MainAxisAlignment.START
             self.page.horizontal_alignment = ft.CrossAxisAlignment.START
             UI(self.page, rol_usuario, usuario)
@@ -447,7 +479,7 @@ class UI:
         login_view = LoginView(self.page, on_login_success=entrar_al_sistema_desde_logout)
         contenedor_principal_login = ft.Container(
             alignment=ft.alignment.center,
-            bgcolor="#659980",
+            bgcolor="#DFE3E1",
             content=login_view.build()
         )
 
@@ -457,3 +489,18 @@ class UI:
         self.page.window.center()
         self.page.update()
         login_view._check_updates_in_bg()
+
+
+    def _set_sidebar_locked(self, locked: bool):
+        self._nav_busy = locked
+        for btn in getattr(self, "_sidebar_buttons", []):
+            btn.disabled = locked
+            if getattr(btn, "page", None) is not None:
+                btn.update()
+
+    def _can_navigate(self, min_gap: float = 0.35) -> bool:
+        now = time.monotonic()
+        if self._nav_busy or (now - self._last_nav_ts) < min_gap:
+            return False
+        self._last_nav_ts = now
+        return True

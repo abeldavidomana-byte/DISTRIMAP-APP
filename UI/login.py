@@ -4,11 +4,23 @@ import flet as ft
 from UI import UI
 import json
 import os
-from Backend.dlb_manager import verific_log_in , is_system_locked , check_for_updates
+from Backend.dlb_manager import verific_log_in, is_system_locked, check_for_updates
 from Backend.updater import download_and_apply_update
+
 VERSION_ACTUAL = "1.3.1"
 BASE_DIR = sys._MEIPASS if getattr(sys, "frozen", False) else os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SESSION_FILE = os.path.join(BASE_DIR, "session.json")
+
+# Paleta alineada con el resto de DistriMap
+BG_APP = "#DFE3E1"
+CARD_BG = "#FFFFFF"
+INPUT_BG = "#F4F6F5"
+INK_DARK = "#1D1A1D"
+BRAND_GREEN = "#5A7434"
+BRAND_GOLD = "#E09F00"
+ERROR_RED = "#C62828"
+TEXT_LIGHT = "#F5F3EE"
+
 
 def get_asset_path(relative_path):
     if getattr(sys, 'frozen', False):
@@ -17,90 +29,126 @@ def get_asset_path(relative_path):
         base_path = os.path.abspath(".")
     return os.path.join(base_path, relative_path)
 
+
 def show_locked_screen(page: ft.Page):
-    
+
     page.clean()
-    page.bgcolor = "black"
+    page.bgcolor = BG_APP
     page.add(
         ft.Container(
-            content=ft.Column(
-                controls=[
-                    ft.Icon(ft.icons.LOCK_OUTLINE, size=120, color="#ef5350"),
-                    ft.Text("SISTEMA BLOQUEADO", size=40, color="#ef5350", weight="bold"),
-                    ft.Text("Por favor, póngase en contacto con el desarrollador.", color="white", size=18)
-                ], 
-                horizontal_alignment=ft.CrossAxisAlignment.CENTER, 
-                alignment=ft.MainAxisAlignment.CENTER
+            content=ft.Container(
+                width=460,
+                padding=32,
+                bgcolor=CARD_BG,
+                border_radius=12,
+                border=ft.border.all(3, INK_DARK),
+                content=ft.Column(
+                    controls=[
+                        ft.Icon(ft.icons.LOCK_OUTLINE, size=96, color=ERROR_RED),
+                        ft.Text("SISTEMA BLOQUEADO", size=32, color=INK_DARK, weight="bold", text_align=ft.TextAlign.CENTER),
+                        ft.Text(
+                            "Por favor, póngase en contacto con el desarrollador.",
+                            color=BRAND_GREEN,
+                            size=16,
+                            text_align=ft.TextAlign.CENTER,
+                        ),
+                    ],
+                    horizontal_alignment=ft.CrossAxisAlignment.CENTER,
+                    alignment=ft.MainAxisAlignment.CENTER,
+                    spacing=14,
+                ),
             ),
             alignment=ft.alignment.center,
-            expand=True
+            expand=True,
         )
     )
     page.update()
+
 
 class LoginView:
     def __init__(self, page: ft.Page, on_login_success):
         self.page = page
         self.page.window_center()
         self.on_login_success = on_login_success
-        
+
         self.txt_usuario = ft.TextField(
-            label="Usuario", width=300, bgcolor="#1e1e1e", color="#ffffff", border_color="#2196F3"
+            label="Usuario",
+            label_style=ft.TextStyle(color=INK_DARK),
+            width=300,
+            bgcolor=INPUT_BG,
+            color=INK_DARK,
+            border_color=INK_DARK,
+            focused_border_color=BRAND_GOLD,
+            border_width=2,
+            border_radius=10,
         )
         self.txt_password = ft.TextField(
-            label="Contraseña", password=True, can_reveal_password=True, width=300, bgcolor="#1e1e1e", color="#ffffff", border_color="#2196F3", on_submit=self.process_log_in
+            label="Contraseña",
+            label_style=ft.TextStyle(color=INK_DARK),
+            password=True,
+            can_reveal_password=True,
+            width=300,
+            bgcolor=INPUT_BG,
+            color=INK_DARK,
+            border_color=INK_DARK,
+            focused_border_color=BRAND_GOLD,
+            border_width=2,
+            border_radius=10,
+            on_submit=self.process_log_in,
         )
 
-     
         self.chk_recordar = ft.Checkbox(
-            label="Recordar sesión", 
-            label_style=ft.TextStyle(color="#ffffff", size=13),
-            check_color="#132e25",
-            fill_color="#47A5F3"
+            label="Recordar sesión",
+            label_style=ft.TextStyle(color=INK_DARK, size=13),
+            check_color=INK_DARK,
+            fill_color=BRAND_GOLD,
         )
 
-        self.lbl_error = ft.Text("", color=ft.colors.RED_400, size=13)
+        self.lbl_error = ft.Text("", color=ERROR_RED, size=13, weight=ft.FontWeight.W_500)
 
         self.btn_login = ft.ElevatedButton(
             "INGRESAR",
             icon=ft.icons.LOGIN_ROUNDED,
-            bgcolor="#47A5F3",
-            color="#ffffff",
+            bgcolor=BRAND_GREEN,
+            color=TEXT_LIGHT,
             width=300,
             height=45,
-            on_click=self.process_log_in
+            style=ft.ButtonStyle(
+                shape=ft.RoundedRectangleBorder(radius=10),
+                side=ft.BorderSide(2, INK_DARK),
+            ),
+            on_click=self.process_log_in,
         )
 
     def build(self):
-
-        logo_img_path = get_asset_path("logo/logo1.ico") 
+        logo_img_path = get_asset_path("logo/logo3.ico")
         return ft.Container(
             alignment=ft.alignment.center,
             content=ft.Container(
-                width=350,
-                padding=25,
-                bgcolor="#132e25", 
-                border_radius=12, 
-                border=ft.border.all(1, "#47A5F3"),
+                width=360,
+                padding=26,
+                bgcolor=CARD_BG,
+                border_radius=12,
+                border=ft.border.all(3, INK_DARK),
                 content=ft.Column(
                     horizontal_alignment=ft.CrossAxisAlignment.CENTER,
                     spacing=15,
                     controls=[
-                        ft.Image(src=logo_img_path, width=110, height=110, fit=ft.ImageFit.CONTAIN),
-                        ft.Text("SANTELMO VENTAS", size=22, weight=ft.FontWeight.BOLD, color="#ffffff"),
-                        ft.Text("Ingrese sus credenciales", size=12, color="#b3b3b3"),
+                        ft.Image(src=logo_img_path, width=180, height=180, fit=ft.ImageFit.CONTAIN),
+                        ft.Text("SANTELMO VENTAS", size=22, weight=ft.FontWeight.BOLD, color=INK_DARK),
+                        ft.Text("Ingrese sus credenciales", size=12, color=BRAND_GREEN),
                         self.txt_usuario,
                         self.txt_password,
                         ft.Row([self.chk_recordar], alignment=ft.MainAxisAlignment.START),
                         self.lbl_error,
-                        self.btn_login
-                    ]
-                )
-            )
+                        self.btn_login,
+                    ],
+                ),
+            ),
         )
 
     def process_log_in(self, e):
-        
+
 
 
         usuario = self.txt_usuario.value.strip() if self.txt_usuario.value else ""
@@ -158,19 +206,20 @@ class LoginView:
 
                 badge_version = ft.Container(
                     padding=ft.padding.symmetric(horizontal=10, vertical=4),
-                    bgcolor="#1b3d5c",
+                    bgcolor="#FFF6D6",
+                    border=ft.border.all(1.5, BRAND_GOLD),
                     border_radius=12,
                     content=ft.Text(
                         f"v{VERSION_ACTUAL}  →  v{nueva_ver}",
                         size=12,
                         weight=ft.FontWeight.BOLD,
-                        color="#90caf9",
+                        color=INK_DARK,
                     ),
                 )
 
                 lbl_status = ft.Text(
                     "Hay una nueva versión lista para instalar.",
-                    color="#ffffff",
+                    color=INK_DARK,
                     size=14,
                     weight=ft.FontWeight.W_500,
                     expand=True,
@@ -178,20 +227,20 @@ class LoginView:
 
                 lbl_pct = ft.Text(
                     "",
-                    color="#47A5F3",
+                    color=BRAND_GOLD,
                     size=13,
                     weight=ft.FontWeight.BOLD,
                 )
 
                 notes_box = ft.Container(
                     padding=12,
-                    bgcolor="#1a2421",
+                    bgcolor=INPUT_BG,
                     border_radius=10,
-                    border=ft.border.all(1, "#2a473e"),
+                    border=ft.border.all(1.5, INK_DARK),
                     content=ft.Column(
                         controls=[
-                            ft.Text("Novedades de la versión:", size=12, weight=ft.FontWeight.BOLD, color="#80cbc4"),
-                            ft.Text(notas_texto, size=12, color="#cfd8dc", selectable=True),
+                            ft.Text("Novedades de la versión:", size=12, weight=ft.FontWeight.BOLD, color=BRAND_GREEN),
+                            ft.Text(notas_texto, size=12, color=INK_DARK, selectable=True),
                         ],
                         spacing=4,
                         tight=True,
@@ -203,21 +252,24 @@ class LoginView:
                     height=10,
                     border_radius=6,
                     visible=False,
-                    color="#47A5F3",
-                    bgcolor="#263238",
+                    color=BRAND_GREEN,
+                    bgcolor=BG_APP,
                 )
 
                 btn_update = ft.ElevatedButton(
                     "Actualizar ahora",
                     icon=ft.icons.SYSTEM_UPDATE_ALT,
-                    bgcolor="#47A5F3",
-                    color="#ffffff",
+                    bgcolor=BRAND_GREEN,
+                    color=TEXT_LIGHT,
                     height=42,
-                    style=ft.ButtonStyle(shape=ft.RoundedRectangleBorder(radius=8)),
+                    style=ft.ButtonStyle(
+                        shape=ft.RoundedRectangleBorder(radius=8),
+                        side=ft.BorderSide(1.5, INK_DARK),
+                    ),
                 )
                 btn_cancel = ft.TextButton(
                     "Después",
-                    style=ft.ButtonStyle(color="#b0bec5"),
+                    style=ft.ButtonStyle(color=INK_DARK),
                 )
 
                 def _close_dlg():
@@ -266,12 +318,12 @@ class LoginView:
 
                 dialog = ft.AlertDialog(
                     modal=True,
-                    bgcolor="#132e25",
+                    bgcolor=CARD_BG,
                     shape=ft.RoundedRectangleBorder(radius=14),
                     title=ft.Row(
                         controls=[
-                            ft.Icon(ft.icons.DOWNLOAD_FOR_OFFLINE_ROUNDED, color="#47A5F3", size=28),
-                            ft.Text("Actualización disponible", color="#ffffff", size=18, weight=ft.FontWeight.BOLD),
+                            ft.Icon(ft.icons.DOWNLOAD_FOR_OFFLINE_ROUNDED, color=BRAND_GOLD, size=28),
+                            ft.Text("Actualización disponible", color=INK_DARK, size=18, weight=ft.FontWeight.BOLD),
                         ],
                         spacing=10,
                     ),
@@ -286,7 +338,7 @@ class LoginView:
                                         ft.Text(
                                             "Obligatoria" if obligatoria else "Opcional",
                                             size=11,
-                                            color="#ff8a80" if obligatoria else "#a5d6a7",
+                                            color=ERROR_RED if obligatoria else BRAND_GREEN,
                                             weight=ft.FontWeight.BOLD,
                                         ),
                                     ],
@@ -326,7 +378,7 @@ def main(page: ft.Page):
     page.window.height = 720
     page.window.resizable = True
     page.padding = 0
-    page.bgcolor = "#659980"
+    page.bgcolor = BG_APP
     page.vertical_alignment = ft.MainAxisAlignment.CENTER
     page.horizontal_alignment = ft.CrossAxisAlignment.CENTER
     page.window.center()
@@ -354,7 +406,7 @@ def main(page: ft.Page):
             except AssertionError:
                 pass
 
-        page.bgcolor = "#659980"
+        page.bgcolor = "#DFE3E1"
         page.vertical_alignment = ft.MainAxisAlignment.START
         page.horizontal_alignment = ft.CrossAxisAlignment.START
         UI(page, rol_usuario, usuario)
@@ -393,15 +445,15 @@ def main(page: ft.Page):
     login = LoginView(page, on_login_success=log_in)
     content_major_login = ft.Container(
         alignment=ft.alignment.center,
-        bgcolor="#659980",
+        bgcolor=BG_APP,
         content=login.build(),
     )
 
     page._login_container = content_major_login
     page.add(content_major_login)
     page.update()
-    login._check_updates_in_bg() # Llamada a la función de actualización en segundo plano
-    
+    login._check_updates_in_bg()
+
 
 if __name__ == "__main__":
     ft.app(target=main, assets_dir="logo")
