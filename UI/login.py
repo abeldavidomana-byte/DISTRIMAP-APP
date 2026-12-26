@@ -7,7 +7,7 @@ import os
 from Backend.dlb_manager import verific_log_in, is_system_locked, check_for_updates
 from Backend.updater import download_and_apply_update
 
-VERSION_ACTUAL = "1.3.1"
+VERSION_ACTUAL = "1.3.2"
 BASE_DIR = sys._MEIPASS if getattr(sys, "frozen", False) else os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SESSION_FILE = os.path.join(BASE_DIR, "session.json")
 
@@ -297,9 +297,22 @@ class LoginView:
                         except Exception:
                             pass
 
+                    def cerrar_ventana_flet():
+                        try:
+                            self.page.window.destroy()
+                        except Exception:
+                            try:
+                                self.page.window.close()
+                            except Exception:
+                                pass
+
                     def run_dl():
                         try:
-                            download_and_apply_update(update_info["download_url"], on_progress=on_pct)
+                            download_and_apply_update(
+                                update_info["download_url"],
+                                on_progress=on_pct,
+                                on_before_exit=cerrar_ventana_flet,
+                            )
                         except Exception as ex:
                             btn_update.disabled = False
                             btn_cancel.disabled = False

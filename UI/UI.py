@@ -456,7 +456,7 @@ class UI:
             except OSError as ex:
                 print(f"No se pudo eliminar sesión: {ex}")
 
-        self.page.bgcolor = "#659980"
+        self.page.bgcolor = "#DFE3E1"
         self.page.vertical_alignment = ft.MainAxisAlignment.CENTER
         self.page.horizontal_alignment = ft.CrossAxisAlignment.CENTER
 

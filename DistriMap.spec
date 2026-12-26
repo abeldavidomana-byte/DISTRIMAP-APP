@@ -1,17 +1,21 @@
 # -*- mode: python ; coding: utf-8 -*-
+from PyInstaller.utils.hooks import collect_all, collect_submodules
+
+datas = [('logo', 'logo'), ('UI', 'UI'), ('Backend', 'Backend')]
+binaries = []
+hiddenimports = ['psycopg2', 'psycopg2._psycopg']
+hiddenimports += collect_submodules('psycopg2')
+
+tmp_ret = collect_all('flet')
+datas += tmp_ret[0]; binaries += tmp_ret[1]; hiddenimports += tmp_ret[2]
 
 
 a = Analysis(
     ['UI/login.py'],
     pathex=[],
-    binaries=[],
-    datas=[
-        ('Backend', 'Backend'),
-        ('logo', 'logo'),
-        ('DejaVuSans.ttf', '.'),
-        ('DejaVuSans-Bold.ttf', '.'),
-    ],
-    hiddenimports=['psycopg2'],
+    binaries=binaries,
+    datas=datas,
+    hiddenimports=hiddenimports,
     hookspath=[],
     hooksconfig={},
     runtime_hooks=[],
@@ -27,8 +31,7 @@ exe = EXE(
     a.binaries,
     a.datas,
     [],
-
-    name='SANTELMO',
+    name='DistriMap',
     debug=False,
     bootloader_ignore_signals=False,
     strip=False,
@@ -41,7 +44,5 @@ exe = EXE(
     target_arch=None,
     codesign_identity=None,
     entitlements_file=None,
-    version=None,
-    icon=['logo/logo1.ico'],
-    
+    icon=['logo/escritorio.ico'],
 )
